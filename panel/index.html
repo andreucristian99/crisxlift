@@ -313,6 +313,7 @@ function render(){
       ${chip("n", "n", n.n, "sin empezar")}
     </div>
     <input id="buscar" class="inp" type="search" placeholder="🔍 Buscar cliente…" autocomplete="off" value="${esc(cq)}" style="margin-bottom:8px">
+    ${needDates(rows) ? `<button class="btn" id="fechas" style="margin-bottom:8px">📅 Poner fecha a las rutinas (una sola vez)</button>` : ""}
     <button class="ghost" id="nuevo" style="margin-bottom:6px">＋ Nuevo cliente en ${esc(APPS.find(a => a.id === appId).label)}</button>
     <div class="blk">${filter === "all" ? "Todos los clientes" : `Filtrando · <button class="back" id="all" style="padding:0;font-size:12px;letter-spacing:0;text-transform:none;text-decoration:underline">ver todos</button>`}</div>
     <div class="cl">${list.map(r => `<button class="ci" data-c="${esc(r.code)}" data-q="${esc(norm(r.name + " " + r.code))}">
@@ -324,6 +325,7 @@ function render(){
   app.querySelectorAll(".sum button").forEach(b => b.onclick = () => { filter = filter === b.dataset.f ? "all" : b.dataset.f; render(); });
   const all = document.getElementById("all"); if (all) all.onclick = () => { filter = "all"; render(); };
   document.getElementById("nuevo").onclick = () => newClientForm();
+  const fb = document.getElementById("fechas"); if (fb) fb.onclick = () => putDates(fb);
   /* Buscar cliente: filtra la lista mientras escribes (por nombre o código) */
   const bus = document.getElementById("buscar");
   const filtra = () => {
@@ -589,7 +591,7 @@ function newClientForm(){
   $("ngo").onclick = async () => {
     const name = $("nn").value.trim(), gym = $("ng").value, base = $("nb").value, err = $("ne");
     if (!name){ err.hidden = false; err.textContent = "Pon el nombre."; return; }
-    let client = { name, block: "Semana 1", seedVer: 1, fresh: true, gym, days: [{ id: "D1", label: "Día 1", exercises: [] }] };
+    let client = { name, seedVer: 1, fresh: true, gym, days: [{ id: "D1", label: "Día 1", exercises: [] }] };
     if (appId === "Crisxlift") client.weekly = [];
     if (base){
       $("ngo").disabled = true; $("ngo").textContent = "Copiando…";
@@ -597,7 +599,8 @@ function newClientForm(){
         const src = clone((await getRoutine(base)).client);
         ["lastWeek", "histFix", "setupFix", "creatina", "weekly"].forEach(k => delete src[k]);
         src.days.forEach(d => { delete d.lastWeek; d.exercises.forEach(ex => [ex, ex.alt, ex.alt2].forEach(o => o && (o.sets || []).forEach(s => delete s.prev))); });
-        client = Object.assign(src, { name, block: "Semana 1", seedVer: 1, fresh: true, gym });
+        delete src.block; delete src.since;
+        client = Object.assign(src, { name, seedVer: 1, fresh: true, gym });
         if (appId === "Crisxlift") client.weekly = [];
       } catch(e){ err.hidden = false; err.textContent = "No se pudo copiar esa rutina."; $("ngo").disabled = false; $("ngo").textContent = "Seguir → armar la rutina"; return; }
     }
@@ -616,10 +619,8 @@ function renderEditor(){
       <button class="savebtn" id="eds" ${ed.dirty ? "" : "disabled"}>${ed.isNew ? "Crear perfil" : "Guardar"}</button></div></header>
     <div class="ed-head">
       <label class="fl"><span>Nombre</span><input id="edn" value="${esc(ed.name)}" autocomplete="off"></label>
-      <div class="row2">
-        <label class="fl"><span>Bloque / semana</span><input id="edb" value="${esc(c.block || "")}" placeholder="Semana 1"></label>
-        <label class="fl"><span>Gimnasio</span><select id="edg">${GYMS.map(g => `<option ${g === gym ? "selected" : ""}>${g}</option>`).join("")}</select></label>
-      </div>
+      <label class="fl"><span>Gimnasio</span><select id="edg">${GYMS.map(g => `<option ${g === gym ? "selected" : ""}>${g}</option>`).join("")}</select></label>
+      ${c.since ? `<p class="note">${esc(sinceLabel(c.since))} · al guardar cambios pasa a la fecha de hoy</p>` : ""}
       ${ed.app === "CristianEntrenador" ? `<label class="tg"><input type="checkbox" id="edc" ${c.creatina ? "checked" : ""}> Check-in de creatina en el inicio</label>` : ""}
       <p class="note">${esc(ed.app)} · ${ed.code ? `código ${esc(ed.code)}` : "el código se crea al guardar"}</p>
     </div>
@@ -643,7 +644,6 @@ function renderEditor(){
   $("edx").onclick = () => { if (ed.dirty && !confirm(ed.isNew ? "¿Descartar este cliente nuevo?" : "Tienes cambios sin guardar. ¿Salir igualmente?")) return; ed = null; render(); };
   $("eds").onclick = saveEd;
   $("edn").oninput = e => { ed.name = e.target.value; dirty(); };
-  $("edb").oninput = e => { c.block = e.target.value; dirty(); };
   $("edg").onchange = e => { c.gym = e.target.value; dirty(); };
   if ($("edc")) $("edc").onchange = e => { if (e.target.checked) c.creatina = true; else delete c.creatina; dirty(); };
   app.querySelectorAll(".day-l").forEach(i => i.oninput = () => { c.days[+i.dataset.d].label = i.value; dirty(); });
@@ -849,6 +849,36 @@ function openPicker(onPick){
   loadLib(!!lib).then(paint).catch(e => { if (!lib) $("pl").innerHTML = `<div class="empty">${e.message === "script" ? "Falta actualizar el código de la hoja (Apps Script)." : "No se pudo cargar la biblioteca."}</div>`; });
 }
 
+/* Fecha de la rutina (sustituye al "Bloque / semana" escrito a mano) */
+function todayISO(){ const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
+function sinceLabel(iso){
+  const d = new Date(iso + "T12:00:00"), y = d.getFullYear() !== new Date().getFullYear() ? ` de ${d.getFullYear()}` : "";
+  return `Rutina desde el ${d.getDate()} de ${d.toLocaleDateString("es-ES", { month: "long" })}${y}`;
+}
+/* Paso único (30 nov 2026): las rutinas pasan de "Semana X" escrito a mano a "Rutina desde el …".
+   Se guarda cada rutina con su fecha por el mismo camino que "Modificar rutina" (la versión anterior queda en "Historial rutinas").
+   Fecha = último cambio guardado desde el panel (o la que ya tenía Letizia); si no hay, hoy. */
+const FIRST_SINCE = { CX7415: "2026-11-27", "864351": "2026-11-26", "583174": "2026-11-26", "856101": "2026-11-26", "683027": "2026-11-10" };
+function needDates(rows){ return !store.get("cp-fechas-" + appId) && rows.some(r => !/^Rutina desde/.test(r.block || "")); }
+async function putDates(btn){
+  if (!confirm("Se pondrá la fecha a la rutina de cada cliente de " + appId + ". Las series y ejercicios no cambian. ¿Seguimos?")) return;
+  btn.disabled = true;
+  const rows = clientRows(); let ok = 0, fail = 0;
+  for (let i = 0; i < rows.length; i++){
+    btn.textContent = `Poniendo fechas… ${i + 1}/${rows.length}`;
+    try {
+      const res = await getRoutine(rows[i].code, true); if (!res) return;
+      const c = clone(res.client);
+      if (c.since){ ok++; continue; }
+      c.since = FIRST_SINCE[rows[i].code] || todayISO(); c.block = sinceLabel(c.since);
+      const r = await api({ action: "panelSave", key, app: appId, code: rows[i].code, ver: res.ver, name: res.name, client: c });
+      if (r && r.ok){ ok++; routCache[rows[i].code] = null; } else fail++;
+    } catch(e){ fail++; }
+  }
+  if (!fail) store.set("cp-fechas-" + appId, 1);
+  toast(fail ? `Listo ${ok}, fallaron ${fail}: vuelve a tocar el botón` : `Fechas puestas ✓ (${ok} clientes)`);
+  load(true);
+}
 /* ---------- Guardar ---------- */
 async function saveEd(){
   const b = $("eds"), name = ed.name.trim(), c = clone(ed.client);
@@ -856,6 +886,8 @@ async function saveEd(){
   const emptyDay = c.days.find(d => !d.exercises.length);
   if (emptyDay){ toast(`«${emptyDay.label}» no tiene ejercicios`); return; }
   c.name = name;
+  /* La fecha de la rutina se pone sola: el día que se guarda el cambio */
+  c.since = todayISO(); c.block = sinceLabel(c.since);
   c.days.forEach(d => d.exercises.forEach(ex => { if (ex._t){ syncAlts(ex); delete ex._t; } }));
   b.disabled = true; b.textContent = "Guardando…";
   let r = null;
