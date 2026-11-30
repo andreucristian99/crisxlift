@@ -313,7 +313,6 @@ function render(){
       ${chip("n", "n", n.n, "sin empezar")}
     </div>
     <input id="buscar" class="inp" type="search" placeholder="🔍 Buscar cliente…" autocomplete="off" value="${esc(cq)}" style="margin-bottom:8px">
-    ${needDates(rows) ? `<button class="btn" id="fechas" style="margin-bottom:8px">📅 Poner fecha a las rutinas (una sola vez)</button>` : ""}
     <button class="ghost" id="nuevo" style="margin-bottom:6px">＋ Nuevo cliente en ${esc(APPS.find(a => a.id === appId).label)}</button>
     <div class="blk">${filter === "all" ? "Todos los clientes" : `Filtrando · <button class="back" id="all" style="padding:0;font-size:12px;letter-spacing:0;text-transform:none;text-decoration:underline">ver todos</button>`}</div>
     <div class="cl">${list.map(r => `<button class="ci" data-c="${esc(r.code)}" data-q="${esc(norm(r.name + " " + r.code))}">
@@ -325,7 +324,6 @@ function render(){
   app.querySelectorAll(".sum button").forEach(b => b.onclick = () => { filter = filter === b.dataset.f ? "all" : b.dataset.f; render(); });
   const all = document.getElementById("all"); if (all) all.onclick = () => { filter = "all"; render(); };
   document.getElementById("nuevo").onclick = () => newClientForm();
-  const fb = document.getElementById("fechas"); if (fb) fb.onclick = () => putDates(fb);
   /* Buscar cliente: filtra la lista mientras escribes (por nombre o código) */
   const bus = document.getElementById("buscar");
   const filtra = () => {
@@ -366,7 +364,7 @@ function renderClient(){
   if (!r){ sel = null; return render(); }
   const tot = r.ses.length, d28 = r.ses.filter(s => daysAgo(s.ts) < 28).length;
   app.innerHTML = `<header class="top"><button class="back" id="bk">‹ Clientes · ${esc(APPS.find(a => a.id === appId).label)}</button></header>
-    <div class="ch"><h2>${esc(r.name)}</h2><p>Código ${esc(r.code)}${r.block ? ` · ${esc(r.block)}` : ""} · ${r.days} días de rutina</p></div>
+    <div class="ch"><h2>${esc(r.name)}</h2><p>Código ${esc(r.code)} · ${esc(blockTxt(r.block))} · ${r.days} días de rutina</p></div>
     <div class="stats">
       <div class="st"><small>Esta semana</small><b>${r.wk}/${r.days}</b></div>
       <div class="st"><small>Últimas 4 semanas</small><b>${d28}</b></div>
@@ -570,7 +568,7 @@ async function routineTab(r, body){
   if (!res || sel !== r.code || ctab !== "rut") return;
   const c = res.client;
   body.innerHTML = `<button class="btn" id="edit">✏️ Modificar rutina</button>
-    <p class="note" style="margin:8px 0 12px">${esc(c.gym || defGym(appId))}${c.block ? ` · ${esc(c.block)}` : ""}</p>
+    <p class="note" style="margin:8px 0 12px">${esc(c.gym || defGym(appId))} · ${esc(c.since ? sinceLabel(c.since) : blockTxt(c.block))}</p>
     <div class="cl">${c.days.map(d => `<div class="pg"><b>${esc(d.label)}</b>
       <ol class="ov">${d.exercises.map(ex => `<li><span>${esc(ex.name)}${ex.alt ? `<small> · B: ${esc(ex.alt.name)}</small>` : ""}</span><small>${esc(setsTxt(ex))}</small></li>`).join("")}</ol></div>`).join("")}</div>`;
   $("edit").onclick = () => { ed = { code: r.code, app: appId, name: res.name, client: clone(c), ver: res.ver, dirty: false }; render(); window.scrollTo(0,0); };
@@ -855,30 +853,8 @@ function sinceLabel(iso){
   const d = new Date(iso + "T12:00:00"), y = d.getFullYear() !== new Date().getFullYear() ? ` de ${d.getFullYear()}` : "";
   return `Rutina desde el ${d.getDate()} de ${d.toLocaleDateString("es-ES", { month: "long" })}${y}`;
 }
-/* Paso único (30 nov 2026): las rutinas pasan de "Semana X" escrito a mano a "Rutina desde el …".
-   Se guarda cada rutina con su fecha por el mismo camino que "Modificar rutina" (la versión anterior queda en "Historial rutinas").
-   Fecha = último cambio guardado desde el panel (o la que ya tenía Letizia); si no hay, hoy. */
-const FIRST_SINCE = { CX7415: "2026-11-27", "864351": "2026-11-26", "583174": "2026-11-26", "856101": "2026-11-26", "683027": "2026-11-10" };
-function needDates(rows){ return !store.get("cp-fechas-" + appId) && rows.some(r => !/^Rutina desde/.test(r.block || "")); }
-async function putDates(btn){
-  if (!confirm("Se pondrá la fecha a la rutina de cada cliente de " + appId + ". Las series y ejercicios no cambian. ¿Seguimos?")) return;
-  btn.disabled = true;
-  const rows = clientRows(); let ok = 0, fail = 0;
-  for (let i = 0; i < rows.length; i++){
-    btn.textContent = `Poniendo fechas… ${i + 1}/${rows.length}`;
-    try {
-      const res = await getRoutine(rows[i].code, true); if (!res) return;
-      const c = clone(res.client);
-      if (c.since){ ok++; continue; }
-      c.since = FIRST_SINCE[rows[i].code] || todayISO(); c.block = sinceLabel(c.since);
-      const r = await api({ action: "panelSave", key, app: appId, code: rows[i].code, ver: res.ver, name: res.name, client: c });
-      if (r && r.ok){ ok++; routCache[rows[i].code] = null; } else fail++;
-    } catch(e){ fail++; }
-  }
-  if (!fail) store.set("cp-fechas-" + appId, 1);
-  toast(fail ? `Listo ${ok}, fallaron ${fail}: vuelve a tocar el botón` : `Fechas puestas ✓ (${ok} clientes)`);
-  load(true);
-}
+/* Rutinas de antes del cambio (sin fecha): se muestran "desde el 30 de noviembre" */
+const blockTxt = b => /^Rutina desde/.test(b || "") ? b : "Rutina desde el 30 de noviembre";
 /* ---------- Guardar ---------- */
 async function saveEd(){
   const b = $("eds"), name = ed.name.trim(), c = clone(ed.client);

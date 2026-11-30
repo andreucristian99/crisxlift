@@ -557,7 +557,9 @@ function sinceTxt(cl){
     const y = d.getFullYear() !== new Date().getFullYear() ? ` de ${d.getFullYear()}` : "";
     return `Rutina desde el ${d.getDate()} de ${d.toLocaleDateString("es-ES", { month: "long" })}${y}`;
   }
-  return (cl && cl.block) || "";
+  /* Rutinas de antes del cambio (sin fecha): "Rutina desde el 30 de noviembre", salvo que ya dijeran su fecha */
+  if (cl && /^Rutina desde/.test(cl.block || "")) return cl.block;
+  return "Rutina desde el 30 de noviembre";
 }
 const TYPE_LABEL = {aprox:"Aproximación", top:"Top set", bo:"Back-off", bo2:"Back-off 2"};
 const RIR = ["0","1","2","+2"];
