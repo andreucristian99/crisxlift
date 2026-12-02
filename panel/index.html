@@ -510,7 +510,8 @@ function cmp(a, b){
 }
 function spark(pts){
   if (pts.length < 2) return "";
-  const useKg = pts.some(p => p.kg > 0), vals = pts.map(p => useKg ? p.kg : p.reps);
+  /* Con los mismos kilos siempre, se dibujan las reps para que se vea la mejora */
+  const useKg = new Set(pts.map(p => p.kg)).size > 1, vals = pts.map(p => useKg ? p.kg : p.reps);
   const min = Math.min(...vals), max = Math.max(...vals), W = 300, H = 46, pad = 5;
   const x = i => pad + i * (W - 2 * pad) / (pts.length - 1), y = v => max === min ? H / 2 : H - pad - (v - min) * (H - 2 * pad) / (max - min);
   const d = vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");

@@ -86,7 +86,7 @@ button{cursor:pointer}
 
 .set{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
 .set-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-.tag{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:6px;border:1px solid currentColor}
+.tag{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:6px;border:1px solid currentColor}
 .tag.aprox{color:var(--muted)}
 .tag.top{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
 .tag.bo{color:var(--backoff)}
@@ -96,23 +96,23 @@ button{cursor:pointer}
 .nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.9fr) 44px;gap:6px}
 .nums.ro{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) 44px}
 .last{align-self:end;min-height:46px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);padding:4px 8px;display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:1.2}
-.last-lab{font-size:9.5px;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.last-lab{font-size:11px;letter-spacing:-.01em;color:var(--muted);font-weight:700;line-height:1.15}
 .last-v{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.last-x{font-size:11px;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.last-x{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .field input{padding:10px 8px!important;font-size:18px!important}
 .field{display:flex;flex-direction:column;gap:4px}
-.field span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.field span{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .field input{width:100%;min-width:0;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .field input:focus{border-color:var(--accent);outline:none}
 .check{align-self:end;height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:20px;color:var(--muted)}
 .set.done .check{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .set.done .field input{border-color:transparent;color:var(--ok)}
-.scale{display:grid;grid-template-columns:38px 1fr;align-items:center;gap:8px}
-.scale .lab{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.scale{display:grid;grid-template-columns:1fr;gap:6px}
+.scale .lab{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .chips{display:grid;gap:4px}
 .chips.c10{grid-template-columns:repeat(10,1fr)}
 .chips.c4{grid-template-columns:repeat(4,1fr)}
-.chip{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);min-width:0}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0;min-height:42px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);min-width:0}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .chips.c4 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 
@@ -192,9 +192,12 @@ button{cursor:pointer}
 .delta.up{color:var(--ok)} .delta.down{color:var(--warn)} .delta.same{color:var(--muted)}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .chart .grid{stroke:var(--line)}
-.chart .axis{fill:var(--muted);font-size:10px;font-family:var(--body)}
+.chart .axis{fill:var(--muted);font-size:11px;font-family:var(--body)}
 .chart .ln{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
-.chart .area{fill:var(--accent);opacity:.12}
+.chart .hit{fill:transparent;cursor:pointer}
+.chart .pt.sel{fill:var(--accent);stroke:var(--fg)}
+.chart-tip{margin:6px 0 0;font-size:13px;color:var(--muted);text-align:center;min-height:18px}
+.chart-tip b{color:var(--fg)}
 .chart .pt{fill:var(--surface);stroke:var(--accent);stroke-width:2}
 .chart .pt.last{fill:var(--accent)}
 .chart .val{fill:var(--fg);font-size:11px;font-weight:700;font-family:var(--body)}
@@ -488,7 +491,7 @@ button{cursor:pointer}
 .rq-sobj b{font-weight:900}
 .rq-set .rq-row{grid-template-columns:1fr auto auto;border-top:0;padding:0 0 0 2px}
 .rq-set.skip .rq-res{color:#9a9a9a;font-family:var(--body);font-size:12px;font-weight:600}
-.ser-n{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-left:-2px;white-space:nowrap}
+.ser-n{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-left:-2px;white-space:nowrap}
 .rq-sn{font-size:10px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.05em;margin-left:-3px;white-space:nowrap}
 /* Letras de los ejercicios en negro */
 .rq-head h3,.rq-res,.rq-last,.rq-last b,.rq-rpe,.rq-rpe b,.rq-obj,.rq-type small,.rq .rp-note{color:#000}
@@ -527,7 +530,7 @@ input,textarea{caret-color:var(--accent)}
 .wk{background:var(--surface);border-radius:18px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px}
 .wk-dots{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .wd{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700}
-.wd i{width:100%;max-width:34px;aspect-ratio:1;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:900;color:#fff}
+.wd i{width:100%;max-width:34px;aspect-ratio:1;border-radius:50%;background:var(--surface-2);border:1.5px solid rgba(255,255,255,.2);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:900;color:#fff}
 .wd.on i{background:var(--accent);border-color:var(--accent)}
 .wd.now{color:var(--fg)}
 .wd.now i{outline:2px solid var(--fg);outline-offset:2px}
@@ -983,7 +986,7 @@ function lastHTML(l, side){
   if (l && side === "L") l = hasVal(l.kgL) && hasVal(l.repsL) ? { ...l, kg: l.kgL, reps: l.repsL } : null;
   else if (l && !hasVal(l.reps)) l = null;
   if (!l) return `<div class="last"><span class="last-lab">Última vez</span><span class="last-v">Sin registro aún</span></div>`;
-  return `<div class="last"><span class="last-lab">Última vez · ${esc(shortDate(l.ts))}</span><span class="last-v num">${hasVal(l.kg) && +l.kg ? `${esc(fmt(l.kg))} kg × ${esc(l.reps)}` : `${esc(l.reps)} reps`}</span>${l.rpe != null ? `<span class="last-x num">RPE ${esc(l.rpe)}</span>` : l.rir != null ? `<span class="last-x num">@ RIR ${esc(l.rir)}</span>` : ""}</div>`;
+  return `<div class="last"><span class="last-lab">Última vez · <span style="white-space:nowrap">${esc(shortDate(l.ts))}</span></span><span class="last-v num">${hasVal(l.kg) && +l.kg ? `${esc(fmt(l.kg))} kg × ${esc(l.reps)}` : `${esc(l.reps)} reps`}</span>${l.rpe != null ? `<span class="last-x num">RPE ${esc(l.rpe)}</span>` : l.rir != null ? `<span class="last-x num">@ RIR ${esc(l.rir)}</span>` : ""}</div>`;
 }
 
 /* ---------- Pantalla de sesión ---------- */
@@ -1618,24 +1621,42 @@ function exSeries(name){
   });
   return pts;
 }
+/* Gráfico de progreso: eje con números redondos, sin relleno (el eje no empieza en 0),
+   como mucho 5 fechas abajo y cada punto se puede tocar para ver su dato */
+function niceStep(range){
+  const raw = range / 3, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= raw);
+}
 function chartSVG(pts, key){
-  const W = 320, H = 150, L = 34, R = 10, T = 18, B = 22;
+  const W = 320, H = 150, L = 34, R = 12, T = 18, B = 22;
   const vals = pts.map(p => p[key]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (lo === hi){ lo -= 1; hi += 1; }
-  const pad = (hi - lo) * 0.15; lo = Math.max(0, lo - pad); hi += pad;
+  const st = niceStep(hi - lo); lo = Math.max(0, Math.floor(lo / st) * st); hi = Math.ceil(hi / st) * st;
+  if (lo === Math.min(...vals) && lo - st >= 0) lo -= st;
   const x = i => pts.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (pts.length - 1);
   const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-  const ticks = [lo, (lo+hi)/2, hi];
+  const ticks = []; for (let t = lo; t <= hi + 1e-9; t += st) ticks.push(t);
+  const every = Math.ceil(pts.length / 5);
+  const showX = i => i === pts.length - 1 || (i % every === 0 && pts.length - 1 - i >= every);
   const line = pts.map((p,i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join("");
-  const area = `${line}L${x(pts.length-1).toFixed(1)},${H-B}L${x(0).toFixed(1)},${H-B}Z`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución">
-    ${ticks.map(t => `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/><text class="axis" x="${L-6}" y="${y(t)+3}" text-anchor="end">${fmt(Math.round(t))}</text>`).join("")}
-    <path class="area" d="${area}"/><path class="ln" d="${line}"/>
+    ${ticks.map(t => `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/><text class="axis" x="${L-6}" y="${y(t)+3}" text-anchor="end">${fmt(t)}</text>`).join("")}
+    <path class="ln" d="${line}"/>
     ${pts.map((p,i) => `<circle class="pt${i===pts.length-1?" last":""}" cx="${x(i)}" cy="${y(p[key])}" r="4"/>
-      <text class="axis" x="${x(i)}" y="${H-6}" text-anchor="middle">${esc(shortDate(p.ts))}</text>`).join("")}
+      ${showX(i) ? `<text class="axis" x="${x(i)}" y="${H-6}" text-anchor="${i === pts.length - 1 && pts.length > 1 ? "end" : i === 0 ? "start" : "middle"}">${esc(shortDate(p.ts))}</text>` : ""}`).join("")}
+    ${pts.map((p,i) => `<circle class="hit" data-i="${i}" cx="${x(i)}" cy="${y(p[key])}" r="16"/>`).join("")}
     <text class="val" x="${x(pts.length-1)}" y="${y(pts[pts.length-1][key]) - 9}" text-anchor="end">${fmt(pts[pts.length-1][key])}</text>
   </svg>`;
+}
+/* Top set: primero cuentan los kilos; con los mismos kilos, las reps */
+function topDelta(cur, prev){
+  if (!prev) return { cls:"same", txt:"Primera vez" };
+  const dk = Math.round((cur.kg - prev.kg) * 10) / 10;
+  if (dk) return { cls: dk > 0 ? "up" : "down", txt:`${dk > 0 ? "▲ +" : "▼ "}${fmt(dk)} kg` };
+  const dr = cur.reps - prev.reps;
+  if (dr) return { cls: dr > 0 ? "up" : "down", txt:`${dr > 0 ? "▲ +" : "▼ "}${dr} rep${Math.abs(dr) === 1 ? "" : "s"}` };
+  return { cls:"same", txt:"= igual" };
 }
 function deltaInfo(cur, prev, unit){
   if (prev == null) return { cls:"same", txt:"Primera vez" };
@@ -1655,12 +1676,14 @@ function renderHistory(){
   if (!pts.length){
     card = `<div class="empty">Todavía no hay series registradas de este ejercicio.</div>`;
   } else {
-    const dl = deltaInfo(last[key], prev && prev[key], "kg");
+    const dl = progMetric === "top" ? topDelta(last, prev) : deltaInfo(last[key], prev && prev[key], "kg");
+    /* Si siempre fueron los mismos kilos, el gráfico enseña las reps (si no, la mejora no se ve) */
+    const ck = key === "kg" && new Set(pts.map(p => p.kg)).size === 1 && new Set(pts.map(p => p.reps)).size > 1 ? "reps" : key;
     const headline = progMetric === "top"
       ? `${fmt(last.kg)} kg × ${last.reps}`
       : `${fmt(last.vol)} kg`;
     const rows = pts.slice().reverse().map((p,i,arr) => {
-      const before = arr[i+1], di = deltaInfo(p[key], before && before[key], "");
+      const before = arr[i+1], di = progMetric === "top" ? topDelta(p, before) : deltaInfo(p[key], before && before[key], "");
       const v = progMetric === "top" ? `${fmt(p.kg)}×${p.reps}${p.rpe != null ? ` · RPE ${esc(p.rpe)}` : p.rir != null ? ` @${esc(p.rir)}` : ""}` : `${fmt(p.vol)} kg`;
       return `<div class="row"><span class="d">${esc(shortDate(p.ts))}</span><span class="v">${v}</span><span class="c ${di.cls}">${before ? di.txt.replace(/\s+$/,"") : "—"}</span></div>`;
     }).join("");
@@ -1671,7 +1694,7 @@ function renderHistory(){
       </div>
       <div><div class="sub" style="margin:0 0 4px">${progMetric === "top" ? "Último top set" : "Volumen efectivo (sin aproximaciones)"}</div>
         <div class="big"><strong>${headline}</strong>${progMetric === "top" && (last.rir != null || last.rpe != null) ? `<span class="delta same">${[last.rir != null ? "RIR " + esc(last.rir) : "", last.rpe != null ? "RPE " + esc(last.rpe) : ""].filter(Boolean).join(" · ")}</span>` : ""}<span class="delta ${dl.cls}">${dl.txt}</span></div></div>
-      <div class="chart">${chartSVG(pts, key)}</div>
+      <div class="chart">${chartSVG(pts, ck)}</div><p class="chart-tip" id="chart-tip">${pts.length > 1 ? `Toca un punto para ver el dato${ck === "reps" ? " · el gráfico muestra las reps" : ""}` : ""}</p>
       <div class="rows">${rows}</div>
     </div>`;
   }
@@ -1719,6 +1742,11 @@ function renderHistory(){
     cd.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { creaMonth = Math.min(0, creaMonth + +b.dataset.mv); creaOpen = true; renderHistory(); });
   }
   app.querySelectorAll(".metric button").forEach(b => b.onclick = () => { progMetric = b.dataset.m; renderHistory(); });
+  app.querySelectorAll(".chart .hit").forEach(h => h.onclick = () => {
+    const ps = exSeries(progEx), p = ps[+h.dataset.i], tip = document.getElementById("chart-tip"); if (!p || !tip) return;
+    app.querySelectorAll(".chart .pt").forEach((c, i) => c.classList.toggle("sel", i === +h.dataset.i));
+    tip.innerHTML = `${esc(shortDate(p.ts))} · <b>${progMetric === "top" ? `${fmt(p.kg)} kg × ${p.reps}${p.rpe != null ? ` · RPE ${esc(p.rpe)}` : ""}` : `${fmt(p.vol)} kg`}</b>`;
+  });
   app.querySelectorAll(".s-share").forEach(b => b.onclick = () => {
     const e = hist.find(x => String(x.id || x.ts) === b.dataset.sid); if (e) showSavedReport(e);
   });
