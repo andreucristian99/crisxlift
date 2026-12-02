@@ -172,6 +172,8 @@ h1,h2,h3{margin:0}
 .nv-l b{color:var(--fg)} .nv-l small{color:var(--muted);font-size:12px}
 .nv-w{font-size:13px;color:var(--warn);line-height:1.35}
 .nv-w.s{color:var(--muted)}
+.nv-n{font-size:13.5px;line-height:1.35;background:var(--surface-2);border-radius:10px;padding:7px 9px;color:var(--fg)}
+.nv-n b{color:var(--accent)}
 .nv-c{display:inline-block;background:var(--accent);color:#1a1205;border-radius:99px;padding:0 7px;margin-left:4px;letter-spacing:0}
 .nv-0{font-size:13px;color:var(--muted);text-align:center;padding:2px 0 8px}
 /* Cobros */
@@ -325,6 +327,8 @@ document.addEventListener("visibilitychange", () => {
   if (hiddenAt && Date.now() - hiddenAt > 30 * 60e3){ for (const a in NV) delete NV[a]; if (key && view === "apps") load(false); }
 });
 /* RPE que marcó vs. RIR que pautaste (RPE 9 ≈ RIR 1). Igual criterio que en las apps */
+const FEEL = { bajo: "😴 Poca energía", normal: "🙂 Normal", tope: "💪 A tope" };
+const durTxt = m => !m ? "" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
 const rirNum = t => t === "+2" ? 3 : +t;
 function nvSession(s, ses){
   const x = sesStats(s), pct = x.all ? x.done / x.all : 0;
@@ -372,9 +376,11 @@ function nvHTML(rows){
     if (k.down.length) sp.push(`<span class="down">bajó en ${k.down.length}</span> (${lst(k.down, 2)})`);
     return `<button class="nv" data-i="${i}">
       <span class="nv-h"><span><b>${esc(r.name)}</b> hizo <b class="ac">${esc(s.dayLabel || "un entreno")}</b>${k.pct < .6 ? `<span class="tag a">a medias</span>` : ""}</span><span class="nv-t">${agoTxt(daysAgo(s.ts))} · ${hhmm(s.ts)}</span></span>
+      ${s.feel || s.dur ? `<span class="nv-l">${s.feel ? `Llegó: <b>${esc(FEEL[s.feel] || s.feel)}</b>` : ""}${s.feel && s.dur ? " · " : ""}${s.dur ? `⏱ ${durTxt(s.dur)}` : ""}</span>` : ""}
       <span class="nv-l">${k.x.done}/${k.x.all} series · ${k.rpe != null ? `RPE medio <b>${fmt(Math.round(k.rpe * 10) / 10)}</b>${k.rpeExp != null ? ` <small>(pautado ~${fmt(Math.round(k.rpeExp * 10) / 10)})</small>` : ""}${k.verdict ? `<span class="tag ${k.verdict.cls}">${k.verdict.txt}</span>` : ""}` : `<span class="same">sin RPE marcado</span>`}</span>
       ${sp.length ? `<span class="nv-l">${sp.join(" · ")}</span>` : `<span class="nv-l same">Primera vez con estos ejercicios</span>`}
       ${k.warns.slice(0, 3).map(w => `<span class="nv-w">⚠️ ${esc(w.ex)}: RPE ${fmt(w.rpe)} con ${w.t === "0" ? "fallo" : "RIR " + esc(w.t)} pautado → ${w.k === "corto" ? "le sobraron reps" : "se pasó de intensidad"}</span>`).join("")}
+      ${(s.exercises || []).filter(ex => has(ex.note)).map(ex => `<span class="nv-n">📝 <b>${esc(ex.name)}:</b> ${esc(ex.note)}</span>`).join("")}
       ${k.stuck.length ? `<span class="nv-w s">⏸ Sin cambios 3 sesiones: ${esc(k.stuck.slice(0, 3).join(", "))}</span>` : ""}
     </button>`; }).join("")}</div>`;
 }
@@ -482,7 +488,7 @@ function sessionsHTML(r){
     return `<button class="si" data-i="${i}">
       <span><b>${esc(s.dayLabel || "Entreno")}</b>${pct < .6 ? `<span class="tag a">a medias</span>` : ""}</span>
       <span class="r"><b>${x.done}/${x.all}</b>series</span>
-      <span class="d">${esc(dShort(s.ts))} · ${hhmm(s.ts)}</span>
+      <span class="d">${esc(dShort(s.ts))} · ${hhmm(s.ts)}${s.dur ? ` · ⏱ ${durTxt(s.dur)}` : ""}${s.feel ? ` · ${esc((FEEL[s.feel] || "").split(" ")[0])}` : ""}</span>
       <span class="r">${fmt(Math.round(x.vol))} kg</span>
     </button>`; }).join("")}</div>`;
 }
@@ -535,7 +541,7 @@ function openSession(r, s){
   const x = sesStats(s);
   const sh = document.createElement("div"); sh.className = "sheet";
   sh.innerHTML = `<div class="sheet-in" role="dialog" aria-label="Sesión">
-    <div class="sh-h"><div><h3>${esc(s.dayLabel || "Entreno")}</h3><p>${esc(r.name)} · ${esc(dShort(s.ts))} · ${hhmm(s.ts)}</p><p>${x.done}/${x.all} series · ${fmt(Math.round(x.vol))} kg efectivos${s.warm ? " · calentamiento ✓" : ""}${s.cool ? " · cardio ✓" : ""}</p></div><button class="icon-b" id="cl">Cerrar</button></div>
+    <div class="sh-h"><div><h3>${esc(s.dayLabel || "Entreno")}</h3><p>${esc(r.name)} · ${esc(dShort(s.ts))} · ${hhmm(s.ts)}${s.dur ? ` · ⏱ ${durTxt(s.dur)}` : ""}</p>${s.feel ? `<p>Llegó: <b style="color:var(--fg)">${esc(FEEL[s.feel] || s.feel)}</b></p>` : ""}<p>${x.done}/${x.all} series · ${fmt(Math.round(x.vol))} kg efectivos${s.warm ? " · calentamiento ✓" : ""}${s.cool ? " · cardio ✓" : ""}</p></div><button class="icon-b" id="cl">Cerrar</button></div>
     ${(s.exercises || []).map(ex => { const uni = (ex.sets || []).some(v => has(v.kgL) || has(v.repsL)); const c = {};
       return `<div class="ex"><h4>${esc(ex.name)}</h4><table><thead><tr><th>Serie</th><th>Kg</th><th>Reps</th><th>RPE</th><th>RIR obj.</th></tr></thead><tbody>${(ex.sets || []).map(v => {
         c[v.type] = (c[v.type] || 0) + 1;

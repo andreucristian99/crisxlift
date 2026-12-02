@@ -66,6 +66,13 @@ button{cursor:pointer}
 .progress{height:4px;background:var(--surface);border-radius:4px;overflow:hidden}
 .progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
 .ex-list{display:flex;flex-direction:column;gap:18px;margin-top:18px}
+/* ¿Cómo llegas hoy? (una pregunta de un toque, no obliga) */
+.feel{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.feel b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+.feel-o{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.feel-o button{border:1.5px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:10px 4px;font-weight:700;font-size:13px}
+.feel-s{margin-top:14px;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.feel-s button{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;padding:0}
 
 .ex{background:var(--surface);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .ex-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -838,6 +845,16 @@ let posT = null;
 window.addEventListener("scroll", () => { clearTimeout(posT); posT = setTimeout(savePos, 300); }, { passive: true });
 function logout(){ if (code) store.del("cx-pos-" + code); store.del("cx-code"); code = null; renderLogin(); }
 function save(){ store.set("cx-log-" + code, log); store.set("cx-logts-" + code, Date.now()); }
+/* Hora de empezar (primera serie marcada o respuesta a "¿Cómo llegas hoy?") para la duración de la sesión */
+function markStart(day){ if (day && !log[day.id + "-t0"]) log[day.id + "-t0"] = Date.now(); }
+const FEEL = { bajo: "😴 Poca energía", normal: "🙂 Normal", tope: "💪 A tope" };
+function feelHTML(day){
+  const f = log[day.id + "-feel"];
+  if (f) return `<div class="feel-s">Hoy llegas: <b style="color:var(--fg)">${FEEL[f] || ""}</b> <button id="feel-x">Cambiar</button></div>`;
+  const started = Object.keys(log).some(k => k.startsWith(day.id + "-") && log[k] && log[k].done);
+  if (started) return "";
+  return `<div class="feel"><b>¿Cómo llegas hoy?</b><div class="feel-o">${Object.entries(FEEL).map(([k, t]) => `<button data-feel="${k}">${t}</button>`).join("")}</div></div>`;
+}
 /* Entreno a medias: un día con series marcadas o con kilos/reps apuntados que todavía no se terminó */
 function pendingDay(){
   const cl = CLIENTS[code]; let best = null;
@@ -1000,6 +1017,7 @@ function renderSession(){
   app.innerHTML = headerHTML(`
     <div class="days">${cl.days.map((d,i)=>`<button class="day" data-day="${i}" aria-pressed="${i===dayIdx}">${esc(d.label)}</button>`).join("")}</div>
     <div class="progress"><i id="bar"></i></div>`) + `
+  ${feelHTML(day)}
   ${warmHTML(day)}
   <div class="ex-list">${exs(day).map((ex,ei)=>exCard(day,ex,ei)).join("")}</div>
   ${warmHTML(day, "cool")}
@@ -1012,6 +1030,8 @@ function renderSession(){
     if (!p.hidden){ const vp = p.querySelector('[data-pane="v"]'); if (vp && !vp.hidden) loadShort(p); } else unloadShort(p);
     b.setAttribute("aria-expanded", String(!p.hidden)); b.textContent = p.hidden ? "Ver ejercicio" : "Ocultar";
   });
+  app.querySelectorAll("[data-feel]").forEach(b => b.onclick = () => { log[day.id + "-feel"] = b.dataset.feel; markStart(day); save(); const y = window.scrollY; renderSession(); window.scrollTo(0, y); });
+  const fx = document.getElementById("feel-x"); if (fx) fx.onclick = () => { delete log[day.id + "-feel"]; save(); const y = window.scrollY; renderSession(); window.scrollTo(0, y); };
   app.querySelectorAll(".set").forEach(el => wireSet(el));
   app.querySelectorAll(".ex-note").forEach(w => {
     const k = noteKey(day, +w.dataset.ei), b = w.querySelector(".note-b"), box = w.querySelector("div"), ta = w.querySelector("textarea");
@@ -1411,7 +1431,7 @@ function wireSet(el){
     });
   });
   el.querySelectorAll(".check").forEach(c => c.onclick = () => {
-    const v = get(); v.done = !v.done;
+    const v = get(); v.done = !v.done; if (v.done) markStart(CLIENTS[code].days[dayIdx]);
     el.classList.toggle("done", v.done); el.querySelectorAll(".check").forEach(x => x.setAttribute("aria-pressed", String(v.done)));
     save(); updateBar(); topHint(el, k, v.done);
   });
@@ -1977,7 +1997,8 @@ function showSummary(){
     exercises: exs(day).map((ex,ei) => ({ name: ex.name, note: noteOf(day, ei) || undefined, setupHTML: setupPdf(day, ex, ei) || undefined, sets: setsOf(day,ex,ei).map(o => {
       const s = o.s, v = log[o.k] || {};
       return { extra: o.extra || undefined, type: s.type, target: s.target || undefined, kg: v.kg ?? "", reps: v.reps ?? "", ...(ex.uni ? { kgL: v.kgL ?? "", repsL: v.repsL ?? "" } : {}), rpe: v.rpe ?? null, rir: v.rir ?? null, tRir: tRir(ex, s), done: !!v.done };
-    })})), warm: !!log[day.id + "-warm"], cool: !!log[day.id + "-cool"]
+    })})), warm: !!log[day.id + "-warm"], cool: !!log[day.id + "-cool"],
+    feel: log[day.id + "-feel"] || undefined, dur: (() => { const t = log[day.id + "-t0"], m = t ? Math.round((Date.now() - t) / 60000) : 0; return m >= 5 && m <= 240 ? m : undefined; })()
   };
   const sh = document.createElement("div");
   sh.className = "sheet";
