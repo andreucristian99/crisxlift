@@ -163,6 +163,17 @@ h1,h2,h3{margin:0}
 .ov li span small{color:var(--muted)}
 .ov li > small{display:block;color:var(--muted);font-size:12.5px}
 .code{font:900 40px var(--display);letter-spacing:.08em;text-align:center;color:var(--accent);margin:10px 0 16px}
+/* Novedades */
+.nv{display:flex;flex-direction:column;gap:5px;background:var(--surface);border:0;border-left:3px solid var(--accent);border-radius:16px;padding:12px 14px;text-align:left;width:100%}
+.nv-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}
+.nv-h .ac{color:var(--accent)}
+.nv-t{font-size:12px;color:var(--muted);white-space:nowrap}
+.nv-l{font-size:13.5px;color:#c9c9ce;line-height:1.35}
+.nv-l b{color:var(--fg)} .nv-l small{color:var(--muted);font-size:12px}
+.nv-w{font-size:13px;color:var(--warn);line-height:1.35}
+.nv-w.s{color:var(--muted)}
+.nv-c{display:inline-block;background:var(--accent);color:#1a1205;border-radius:99px;padding:0 7px;margin-left:4px;letter-spacing:0}
+.nv-0{font-size:13px;color:var(--muted);text-align:center;padding:2px 0 8px}
 /* Cobros */
 .sum4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
 .sum4 button,.sum4 div{background:var(--surface);border:1.5px solid transparent;border-radius:16px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:2px}
@@ -292,6 +303,82 @@ function clientRows(){
   });
 }
 
+/* ---------- Novedades: entrenos nuevos desde tu última visita ----------
+   Al abrir el panel se apuntan como vistos todos los entrenos que hay; la próxima vez que lo abras
+   (o vuelvas tras 30 min fuera) solo salen los que llegaron después. La primera vez: últimas 48 h. */
+const sesKey = s => `${s.code}|${s.id || s.ts}`;
+let nvItems = [];
+const NV = {};                       /* por app: entrenos "ya vistos" al empezar esta visita */
+function nvBase(){
+  if (!NV[appId]){ const st = store.get("cp-seen-" + appId); NV[appId] = st && Array.isArray(st.keys) ? new Set(st.keys) : null; }
+  return NV[appId];
+}
+function nvMarkSeen(){
+  if (!data || !data.sessions) return;
+  const st = store.get("cp-seen-" + appId), k = new Set(st && st.keys || []);
+  data.sessions.forEach(s => k.add(sesKey(s)));
+  store.set("cp-seen-" + appId, { keys: [...k].slice(-3000) });
+}
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){ hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt > 30 * 60e3){ for (const a in NV) delete NV[a]; if (key && view === "apps") load(false); }
+});
+/* RPE que marcó vs. RIR que pautaste (RPE 9 ≈ RIR 1). Igual criterio que en las apps */
+const rirNum = t => t === "+2" ? 3 : +t;
+function nvSession(s, ses){
+  const x = sesStats(s), pct = x.all ? x.done / x.all : 0;
+  let rs = [], exp = [], corto = 0, pasado = 0, ok = 0; const warns = [];
+  (s.exercises || []).forEach(ex => {
+    let worst = null;
+    (ex.sets || []).forEach(v => {
+      if (v.type === "aprox" || !v.done || !has(v.rpe)) return;
+      const rpe = num(v.rpe); rs.push(rpe);
+      if (!has(v.tRir)) return;
+      const t = rirNum(String(v.tRir)), d = (10 - rpe) - t; exp.push(10 - t);
+      if (d >= 2){ corto++; if (!worst || d > worst.d) worst = { d, rpe, t: v.tRir, k: "corto" }; }
+      else if (d < 0){ pasado++; if (!worst) worst = { d, rpe, t: v.tRir, k: "pasado" }; }
+      else ok++;
+    });
+    if (worst) warns.push({ ex: ex.name, ...worst });
+  });
+  const avg = a => a.reduce((p, c) => p + c, 0) / a.length;
+  const rpe = rs.length ? avg(rs) : null, rpeExp = exp.length ? avg(exp) : null, n = corto + pasado + ok;
+  const verdict = !n ? null : corto / n >= .5 ? { cls: "a", txt: "se quedó corto" } : pasado / n >= .5 ? { cls: "r", txt: "se pasó" } : ok / n >= .5 ? { cls: "g", txt: "en lo pautado" } : null;
+  /* Top set de cada ejercicio vs. la última vez que lo hizo */
+  const earlier = ses.filter(o => o.ts < s.ts).sort((a, b) => b.ts - a.ts);
+  const up = [], same = [], down = [], stuck = [];
+  (s.exercises || []).forEach(ex => {
+    const now = topOf(ex); if (!now) return;
+    const hist = []; earlier.forEach(o => (o.exercises || []).forEach(e => { if (e.name === ex.name){ const t = topOf(e); if (t) hist.push(t); } }));
+    const c = cmp(hist[0], now); if (!c) return;
+    const it = { n: ex.name, txt: c.txt };
+    (c.cls === "up" ? up : c.cls === "down" ? down : same).push(it);
+    if (hist.length >= 2 && [hist[0], hist[1]].every(q => q.kg === now.kg && q.reps >= now.reps)) stuck.push(ex.name);
+  });
+  return { x, pct, rpe, rpeExp, verdict, warns: warns.sort((a, b) => (b.k === "corto") - (a.k === "corto") || b.d - a.d), up, same, down, stuck };
+}
+function nvHTML(rows){
+  const base = nvBase(), lim = Date.now() - (base ? 14 : 2) * 864e5;
+  const items = [];
+  rows.forEach(r => r.ses.forEach(s => { if (s.ts >= lim && (!base || !base.has(sesKey(s)))) items.push({ r, s }); }));
+  items.sort((a, b) => b.s.ts - a.s.ts); nvItems = items;
+  if (!items.length) return `<div class="nv-0">✓ Nada nuevo desde tu última visita</div>`;
+  const lst = (a, max) => a.slice(0, max).map(i => `${esc(i.n)} <b>${esc(i.txt)}</b>`).join(", ") + (a.length > max ? "…" : "");
+  return `<div class="blk" style="margin-top:4px">Novedades <span class="nv-c">${items.length}</span></div><div class="cl" style="margin-bottom:6px">${items.map(({ r, s }, i) => {
+    const k = nvSession(s, r.ses), sp = [];
+    if (k.up.length) sp.push(`<span class="up">Mejoró en ${k.up.length}</span> (${lst(k.up, 2)})`);
+    if (k.same.length) sp.push(`igual en ${k.same.length}`);
+    if (k.down.length) sp.push(`<span class="down">bajó en ${k.down.length}</span> (${lst(k.down, 2)})`);
+    return `<button class="nv" data-i="${i}">
+      <span class="nv-h"><span><b>${esc(r.name)}</b> hizo <b class="ac">${esc(s.dayLabel || "un entreno")}</b>${k.pct < .6 ? `<span class="tag a">a medias</span>` : ""}</span><span class="nv-t">${agoTxt(daysAgo(s.ts))} · ${hhmm(s.ts)}</span></span>
+      <span class="nv-l">${k.x.done}/${k.x.all} series · ${k.rpe != null ? `RPE medio <b>${fmt(Math.round(k.rpe * 10) / 10)}</b>${k.rpeExp != null ? ` <small>(pautado ~${fmt(Math.round(k.rpeExp * 10) / 10)})</small>` : ""}${k.verdict ? `<span class="tag ${k.verdict.cls}">${k.verdict.txt}</span>` : ""}` : `<span class="same">sin RPE marcado</span>`}</span>
+      ${sp.length ? `<span class="nv-l">${sp.join(" · ")}</span>` : `<span class="nv-l same">Primera vez con estos ejercicios</span>`}
+      ${k.warns.slice(0, 3).map(w => `<span class="nv-w">⚠️ ${esc(w.ex)}: RPE ${fmt(w.rpe)} con ${w.t === "0" ? "fallo" : "RIR " + esc(w.t)} pautado → ${w.k === "corto" ? "le sobraron reps" : "se pasó de intensidad"}</span>`).join("")}
+      ${k.stuck.length ? `<span class="nv-w s">⏸ Sin cambios 3 sesiones: ${esc(k.stuck.slice(0, 3).join(", "))}</span>` : ""}
+    </button>`; }).join("")}</div>`;
+}
+
 /* ---------- Pantalla principal: actividad ---------- */
 function render(){
   if (!key) return renderLogin();
@@ -306,7 +393,7 @@ function render(){
   const list = rows.filter(r => filter === "all" || (filter === "wk" ? r.wk > 0 : r.st === filter))
     .sort((a,b) => order[a.st] - order[b.st] || (b.since ?? 0) - (a.since ?? 0) || a.name.localeCompare(b.name));
   const chip = (f, cls, val, txt) => `<button class="${cls}" data-f="${f}" aria-pressed="${filter === f}"><b>${val}</b><small>${txt}</small></button>`;
-  app.innerHTML = head + `
+  app.innerHTML = head + nvHTML(rows) + `
     <div class="sum">
       ${chip("wk", "g", `${n.g}/${rows.length}`, "entrenaron esta semana")}
       ${chip("r", "r", n.r, "7+ días sin entrenar")}
@@ -335,6 +422,12 @@ function render(){
   };
   bus.oninput = filtra; if (cq) filtra();
   app.querySelectorAll(".ci").forEach(b => b.onclick = () => { sel = b.dataset.c; ctab = "ses"; openEx = null; render(); window.scrollTo(0,0); });
+  app.querySelectorAll(".nv").forEach(b => b.onclick = () => {
+    const it = nvItems[+b.dataset.i]; if (!it) return;
+    sel = it.r.code; ctab = "ses"; openEx = null; render(); window.scrollTo(0,0);
+    const r = clientRows().find(x => x.code === sel); if (r) openSession(r, it.s);
+  });
+  nvMarkSeen();
 }
 function topHTML(){
   return `<header class="top">
