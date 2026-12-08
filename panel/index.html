@@ -656,10 +656,14 @@ function syncAlts(ex){
 }
 /* "Última vez" escrita a mano: 14x10, 14 kg x 10, 2,5x10 → "14 × 10"; solo reps → "10". Vacío → "", no válido → null */
 function normPrev(v){
-  const t = String(v || "").trim().toLowerCase().replace(/kg/g, "").replace(/,/g, ".");
+  let t = String(v || "").trim().toLowerCase().replace(/kg/g, "").replace(/,/g, ".");
   if (!t) return "";
-  let m = t.match(/^(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+)$/); if (m) return `${+m[1]} × ${m[2]}`;
-  m = t.match(/^(\d+)$/); return m ? m[1] : null;
+  /* RPE opcional al final: "21x10 rpe 8" o "21x10 @8" → "21 × 10 · RPE 8" (entero de 1 a 10, como en la app) */
+  let rpe = "";
+  const r = t.match(/\s*[·]?\s*(?:rpe|@)\s*(\d+(?:\.\d+)?)\s*$/);
+  if (r){ if (!/^\d+$/.test(r[1]) || +r[1] < 1 || +r[1] > 10) return null; rpe = ` · RPE ${+r[1]}`; t = t.slice(0, r.index).trim(); }
+  let m = t.match(/^(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+)$/); if (m) return `${+m[1]} × ${m[2]}` + rpe;
+  m = t.match(/^(\d+)$/); return m ? m[1] + rpe : null;
 }
 const hasPrev = o => !!(o && (o.sets || []).some(s => s.prev));
 const dayHasPrev = d => d.exercises.some(ex => [ex, ex.alt, ex.alt2].some(hasPrev));
@@ -911,8 +915,8 @@ function openExercise(di, ei){
       ${x.alt || x.alt2 ? `<div class="blk">Opción C</div>${optBox("alt2", "C")}` : ""}
       ${x.check ? "" : `<div class="blk">Última vez (opcional)</div>
       ${x.alt ? `<div class="chips lvo" role="group" aria-label="Opción que hizo">${[["A", x], ["B", x.alt], ["C", x.alt2]].filter(([, o]) => o).map(([L]) => `<button class="chip" data-lvo="${L}" aria-pressed="${lvOpt === L}">Hizo la ${L}</button>`).join("")}</div>` : ""}
-      ${x.sets.map((s, i) => `<div class="lvrow"><span>${esc(STYPE[s.type] || s.type)} · ${esc(s.target || "")}</span><input class="lv" data-i="${i}" value="${esc(lv[i] || "")}" placeholder="kg × reps (ej.: 14x10)" inputmode="text" autocomplete="off"></div>`).join("")}
-      <p class="note">El cliente lo verá como «Última vez» al abrir la app. Puedes rellenar solo las series que quieras.</p>`}
+      ${x.sets.map((s, i) => `<div class="lvrow"><span>${esc(STYPE[s.type] || s.type)} · ${esc(s.target || "")}</span><input class="lv" data-i="${i}" value="${esc(lv[i] || "")}" placeholder="ej.: 14x10 rpe 8" inputmode="text" autocomplete="off"></div>`).join("")}
+      <p class="note">El cliente lo verá como «Última vez» al abrir la app. El RPE es opcional (14x10 o 14x10 rpe 8). Puedes rellenar solo las series que quieras.</p>`}
       <button class="btn" id="xok" style="margin-top:16px">Listo</button>
       <button class="danger" id="xdel">Quitar ejercicio del día</button>`;
     const q = s => box.querySelector(s);
@@ -941,7 +945,7 @@ function openExercise(di, ei){
       collect();
       if (!x.name){ toast("Ponle nombre"); return; }
       if (!x.sets.length || x.sets.some(s => !s.target)){ toast("Rellena el objetivo de cada serie"); return; }
-      if (!x.check && lv.some(v => normPrev(v) === null)){ toast("Escribe la última vez así: 14x10"); return; }
+      if (!x.check && lv.some(v => normPrev(v) === null)){ toast("Escribe la última vez así: 14x10 rpe 8 (RPE de 1 a 10, sin decimales)"); return; }
       if (!x.cues) x.cues = [];
       x._t = 1; day.exercises[ei] = x; sh.close(); dirty(); const y = scrollY; renderEditor(); scrollTo(0, y);
     };
