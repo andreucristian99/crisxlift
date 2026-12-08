@@ -913,7 +913,8 @@ function seedHistory(c){
       const wk = day.lastWeek || cl.lastWeek;
       const d = new Date(now); d.setDate(d.getDate() - (cl.days.length - di) * 2 - (wk !== cl.lastWeek ? 7 : 0)); d.setHours(18,30,0,0);
       out.push({ id:`imp-${day.id}-${cl.seedVer||0}`, ts:d.getTime(), dayId:day.id, dayLabel:day.label, imported:true, week:wk,
-        exercises: day.exercises.map(ex => ({ name: ex.name, sets: ex.sets.map(s => {
+        /* Si la última vez hizo la opción B o C (prev cargado en esa opción), el registro va a nombre de esa opción */
+        exercises: day.exercises.map(ex0 => { const o = !ex0.sets.some(s => s.prev) && [ex0.alt, ex0.alt2].find(a => a && (a.sets || []).some(s => s.prev)); return o ? Object.assign({}, ex0, o) : ex0; }).map(ex => ({ name: ex.name, sets: ex.sets.map(s => {
           const [pr, pl] = String(s.prev || "").split("|"), p = parsePrev(pr), q = ex.uni ? parsePrev(pl || pr) : null;
           return { type:s.type, kg:p.kg ? String(p.kg) : "", reps:p.reps ? String(p.reps) : "", ...(q ? { kgL:q.kg ? String(q.kg) : "", repsL:q.reps ? String(q.reps) : "" } : {}),
             rpe:null, rir:null, tRir:tRir(ex, s), done:!!(p.kg || (repsOnly(ex) && p.reps)) };

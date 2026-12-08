@@ -149,6 +149,11 @@ h1,h2,h3{margin:0}
 .link{background:none;border:0;color:var(--accent);font-weight:600;padding:4px 0;font-size:14px;text-decoration:underline}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border-radius:12px;padding:10px 12px}
 .opt > span:last-child{display:flex;gap:6px;flex-shrink:0}
+.osu{margin-top:6px;padding:9px 12px;font-size:15px}
+.lvrow{display:grid;grid-template-columns:1fr 1.2fr;gap:6px;margin-bottom:6px;align-items:center}
+.lvrow span{font-size:13px;color:var(--muted)}
+.lvrow input{font:500 16px var(--body);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 10px;width:100%;min-width:0}
+.lvo{padding:2px 0 8px}
 .danger{width:100%;background:none;border:0;color:var(--bad);font-weight:700;padding:14px;margin-top:4px}
 .menu{display:flex;flex-direction:column;gap:6px}
 .menu button{background:var(--surface);border:0;border-radius:12px;padding:14px;text-align:left;font-weight:600}
@@ -649,6 +654,16 @@ function syncAlts(ex){
     o.sets = ex.sets.map((s, i) => { const n = { type: s.type, target: s.target }; if (s.rir != null) n.rir = s.rir; if (old[i] && old[i].prev && old[i].type === s.type) n.prev = old[i].prev; return n; });
   });
 }
+/* "Última vez" escrita a mano: 14x10, 14 kg x 10, 2,5x10 → "14 × 10"; solo reps → "10". Vacío → "", no válido → null */
+function normPrev(v){
+  const t = String(v || "").trim().toLowerCase().replace(/kg/g, "").replace(/,/g, ".");
+  if (!t) return "";
+  let m = t.match(/^(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+)$/); if (m) return `${+m[1]} × ${m[2]}`;
+  m = t.match(/^(\d+)$/); return m ? m[1] : null;
+}
+const hasPrev = o => !!(o && (o.sets || []).some(s => s.prev));
+const dayHasPrev = d => d.exercises.some(ex => [ex, ex.alt, ex.alt2].some(hasPrev));
+const prevFp = cl => JSON.stringify(((cl && cl.days) || []).map(d => d.exercises.map(ex => [ex, ex.alt, ex.alt2].map(o => o ? (o.sets || []).map(s => s.prev || "") : 0))));
 const setsTxt = ex => (ex.sets || []).map(s => `${SSHORT[s.type] || s.type} ${String(s.target || "").replace(/\s*reps?$/i, "")}`).join(" · ");
 
 /* ---------- Pestaña "Rutina" de la ficha ---------- */
@@ -671,7 +686,7 @@ async function routineTab(r, body){
     <p class="note" style="margin:8px 0 12px">${esc(c.gym || defGym(appId))} · ${esc(c.since ? sinceLabel(c.since) : blockTxt(c.block))}</p>
     <div class="cl">${c.days.map(d => `<div class="pg"><b>${esc(d.label)}</b>
       <ol class="ov">${d.exercises.map(ex => `<li><span>${esc(ex.name)}${ex.alt ? `<small> · B: ${esc(ex.alt.name)}</small>` : ""}</span><small>${esc(setsTxt(ex))}</small></li>`).join("")}</ol></div>`).join("")}</div>`;
-  $("edit").onclick = () => { ed = { code: r.code, app: appId, name: res.name, client: clone(c), ver: res.ver, dirty: false }; render(); window.scrollTo(0,0); };
+  $("edit").onclick = () => { ed = { code: r.code, app: appId, name: res.name, client: clone(c), ver: res.ver, dirty: false, fp0: prevFp(c) }; render(); window.scrollTo(0,0); };
 }
 
 /* ---------- Cliente nuevo ---------- */
@@ -828,6 +843,10 @@ function openExercise(di, ei){
   const sh = sheet(""); sh.sticky = true;
   const box = sh.firstElementChild;
   const libIt = () => libFind(x.name);
+  /* "Última vez": qué opción hizo y kg × reps de cada serie (se guarda en la opción elegida) */
+  let lvOpt = !hasPrev(x) && hasPrev(x.alt2) ? "C" : !hasPrev(x) && hasPrev(x.alt) ? "B" : "A";
+  const lvSrc = { A: x, B: x.alt, C: x.alt2 }[lvOpt];
+  let lv = x.sets.map((s, i) => (lvSrc && lvSrc.sets && lvSrc.sets[i] && lvSrc.sets[i].prev) || "");
   function collect(){
     const q = s => box.querySelector(s);
     x.name = q("#xn").value.trim() || x.name;
@@ -845,6 +864,16 @@ function openExercise(di, ei){
     const vs = q("#xv").value, vo = q("#xvo").value.trim();
     const vid = vs === "__otro" ? ytId(vo) : vs; if (vid) x.video = vid; else if (vs === "") delete x.video;
     if (x.uni){ x.limb = q("#xl").value; }
+    /* Setup propio de la B y de la C (vacío = sin setup, no hereda el de la A) */
+    box.querySelectorAll(".osu").forEach(i => { const o = x[i.dataset.k]; if (o) o.setup = i.value.trim() || null; });
+    box.querySelectorAll(".lv").forEach(i => { lv[+i.dataset.i] = i.value.trim(); });
+    lv.length = x.sets.length;
+    if (lvOpt === "B" && !x.alt || lvOpt === "C" && !x.alt2) lvOpt = "A";
+    [x, x.alt, x.alt2].forEach(o => o && (o.sets || []).forEach(s => delete s.prev));
+    if (x.check) return;
+    syncAlts(x);
+    const tgt = { A: x, B: x.alt, C: x.alt2 }[lvOpt];
+    x.sets.forEach((s, i) => { const v = normPrev(lv[i]); if (v) tgt.sets[i].prev = v; });
   }
   function paint(){
     const it = libIt(), vids = [];
@@ -852,7 +881,8 @@ function openExercise(di, ei){
     if (x.video && !vids.includes(x.video)) vids.unshift(x.video);
     const sug = it && it.b && !x.alt ? libFind(it.b) : null;
     const optBox = (k, L) => x[k]
-      ? `<div class="opt"><span><b>${esc(x[k].name)}</b>${x[k].img ? " 📷" : ""}</span><span><button class="mini" data-op="ch-${k}">Cambiar</button><button class="mini" data-op="rm-${k}">Quitar</button></span></div>`
+      ? `<div class="opt"><span><b>${esc(x[k].name)}</b>${x[k].img ? " 📷" : ""}</span><span><button class="mini" data-op="ch-${k}">Cambiar</button><button class="mini" data-op="rm-${k}">Quitar</button></span></div>
+         <input class="inp osu" data-k="${k}" value="${esc(x[k].setup || "")}" placeholder="Setup de la opción ${L} (ej.: asiento 3)" aria-label="Setup de la opción ${L}">`
       : `<div class="opt"><span class="note" style="margin:0">Sin opción ${L}</span><span>${k === "alt" && sug ? `<button class="mini acc" data-op="sug">＋ ${esc(sug.n)}</button>` : ""}<button class="mini" data-op="ch-${k}">＋ Elegir</button></span></div>`;
     box.innerHTML = `<div class="sh-h"><div><h3>${esc(day.label)}</h3><p>Ejercicio ${ei + 1} de ${day.exercises.length}</p></div><button class="icon-b" id="xc">Cancelar</button></div>
       <label class="fl"><span>Nombre</span><input id="xn" value="${esc(x.name)}"></label>
@@ -879,6 +909,10 @@ function openExercise(di, ei){
       ${it && it.no ? `<p class="note">📚 Biblioteca: ${esc(it.no)}</p>` : ""}
       <div class="blk">Opción B</div>${optBox("alt", "B")}
       ${x.alt || x.alt2 ? `<div class="blk">Opción C</div>${optBox("alt2", "C")}` : ""}
+      ${x.check ? "" : `<div class="blk">Última vez (opcional)</div>
+      ${x.alt ? `<div class="chips lvo" role="group" aria-label="Opción que hizo">${[["A", x], ["B", x.alt], ["C", x.alt2]].filter(([, o]) => o).map(([L]) => `<button class="chip" data-lvo="${L}" aria-pressed="${lvOpt === L}">Hizo la ${L}</button>`).join("")}</div>` : ""}
+      ${x.sets.map((s, i) => `<div class="lvrow"><span>${esc(STYPE[s.type] || s.type)} · ${esc(s.target || "")}</span><input class="lv" data-i="${i}" value="${esc(lv[i] || "")}" placeholder="kg × reps (ej.: 14x10)" inputmode="text" autocomplete="off"></div>`).join("")}
+      <p class="note">El cliente lo verá como «Última vez» al abrir la app. Puedes rellenar solo las series que quieras.</p>`}
       <button class="btn" id="xok" style="margin-top:16px">Listo</button>
       <button class="danger" id="xdel">Quitar ejercicio del día</button>`;
     const q = s => box.querySelector(s);
@@ -890,7 +924,8 @@ function openExercise(di, ei){
       if (!n.alt && x.alt) n.alt = x.alt; if (x.alt2) n.alt2 = x.alt2;
       Object.keys(x).forEach(k => delete x[k]); Object.assign(x, n); paint();
     }); };
-    box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { collect(); x.sets.splice(+b.dataset.rm, 1); paint(); });
+    box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { collect(); x.sets.splice(+b.dataset.rm, 1); lv.splice(+b.dataset.rm, 1); paint(); });
+    box.querySelectorAll("[data-lvo]").forEach(b => b.onclick = () => { collect(); lvOpt = b.dataset.lvo; collect(); paint(); });
     if (q("#xadd")) q("#xadd").onclick = () => { collect(); const l = x.sets[x.sets.length - 1]; x.sets.push({ type: x.sets.length >= 2 ? "bo2" : "bo", target: l ? l.target : "10 reps" }); paint(); };
     if (q("#xsame")) q("#xsame").onclick = () => { collect(); const t = x.sets[0] && x.sets[0].target; x.sets.forEach(s => s.target = t); paint(); };
     q("#xuni").onchange = e => { collect(); if (e.target.checked){ x.uni = true; x.limb = x.limb || "Pierna"; } else { delete x.uni; delete x.limb; } paint(); };
@@ -906,6 +941,7 @@ function openExercise(di, ei){
       collect();
       if (!x.name){ toast("Ponle nombre"); return; }
       if (!x.sets.length || x.sets.some(s => !s.target)){ toast("Rellena el objetivo de cada serie"); return; }
+      if (!x.check && lv.some(v => normPrev(v) === null)){ toast("Escribe la última vez así: 14x10"); return; }
       if (!x.cues) x.cues = [];
       x._t = 1; day.exercises[ei] = x; sh.close(); dirty(); const y = scrollY; renderEditor(); scrollTo(0, y);
     };
@@ -965,6 +1001,14 @@ async function saveEd(){
   /* La fecha de la rutina se pone sola: el día que se guarda el cambio */
   c.since = todayISO(); c.block = sinceLabel(c.since);
   c.days.forEach(d => d.exercises.forEach(ex => { if (ex._t){ syncAlts(ex); delete ex._t; } }));
+  /* "Última vez" cargada desde el panel: el cliente la ve como «Entreno anterior» al volver a abrir la app */
+  if (prevFp(c) !== ed.fp0){
+    if (c.days.some(dayHasPrev)){
+      c.fresh = false; if (!c.lastWeek) c.lastWeek = "Entreno anterior";
+      c.days.forEach(d => { if (dayHasPrev(d)) delete d.noLast; else d.noLast = true; });
+    } else if (c.lastWeek === "Entreno anterior"){ delete c.lastWeek; c.fresh = true; c.days.forEach(d => delete d.noLast); }
+    c.seedVer = (c.seedVer || 0) + 1;
+  }
   b.disabled = true; b.textContent = "Guardando…";
   let r = null;
   try {
