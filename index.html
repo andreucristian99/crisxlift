@@ -55,7 +55,7 @@ button{cursor:pointer}
 .demo-hint b{color:var(--fg);letter-spacing:.08em}
 
 /* ---------- Sesión ---------- */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.top:not(.tag):not(.rp-t){position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
 .top-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .hello{font-family:var(--display);font-weight:800;font-size:28px;text-transform:uppercase;line-height:1}
 .week{font-size:13px;color:var(--muted)}
@@ -520,6 +520,24 @@ input,textarea{caret-color:var(--accent)}
 .ex:has(.set.done):not(:has(.set:not(.done))){box-shadow:inset 0 0 0 1.5px rgba(74,222,128,.45),0 10px 24px -14px rgba(0,0,0,.6)}
 .ex:has(.set.done):not(:has(.set:not(.done))) .ex-idx::after{content:" · Hecho";color:var(--ok);letter-spacing:.04em}
 @media (prefers-reduced-motion:reduce){.set.done .check{animation:none}}
+/* Celebración al marcar una serie: onda naranja desde el ✓; al cerrar el ejercicio, la tarjeta brilla */
+.check{position:relative}
+.check.burst::after{content:"";position:absolute;inset:-3px;border-radius:13px;border:2.5px solid var(--accent);pointer-events:none;animation:burst .65s ease-out forwards}
+.check.burst::before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--accent);pointer-events:none;
+  box-shadow:0 -30px 0 var(--accent),21px -21px 0 var(--ok),30px 0 0 var(--accent),21px 21px 0 var(--ok),0 30px 0 var(--accent),-21px 21px 0 var(--ok),-30px 0 0 var(--accent),-21px -21px 0 var(--ok);animation:spark .65s ease-out forwards}
+@keyframes burst{0%{transform:scale(1);opacity:1}100%{transform:scale(1.9);opacity:0}}
+@keyframes spark{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.ex.win{animation:win 1s ease-out}
+@keyframes win{0%{box-shadow:inset 0 0 0 2.5px var(--accent),inset 0 0 40px rgba(255,138,61,.35)}100%{box-shadow:inset 0 0 0 1.5px rgba(74,222,128,.45),inset 0 0 40px rgba(255,138,61,0)}}
+/* Ejercicio terminado: se pliega en una línea; un toque lo vuelve a abrir */
+.fold-sum{display:none}
+.ex.fold{cursor:pointer;gap:6px;padding-block:12px}
+.ex.fold > :not(.ex-head):not(.fold-sum),.ex.fold .see,.ex.fold .ex-head > div > :not(.ex-idx):not(.ex-name){display:none}
+.ex.fold .ex-name{font-size:17px}
+.ex.fold .fold-sum{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.ex.fold .fold-sum b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ok);color:var(--bg);font-size:13px}
+.ex.fold .fold-sum span{margin-left:auto;color:var(--accent);font-weight:700}
+@media (prefers-reduced-motion:reduce){.check.burst::after,.check.burst::before,.ex.win{animation:none}}
 /* Inicio v2: saludo compacto, entreno arriba, semana, última mejora y creatina en una fila */
 .hi2{display:flex;flex-direction:column;gap:4px;padding:0 2px}
 .hi2 .today{font-size:13px;color:var(--muted)}
@@ -1355,11 +1373,12 @@ const recOf = ex => ex && (ex.rec === "top" || ex.rec === "topbo") ? ex.rec : ""
 const recChip = ex => { const r = recOf(ex); return r ? `<div class="rec ${r}">🎥 ${r === "top" ? "Grábate el top set" : "Grábate el top set y el back-off"}</div>` : ""; };
 const recSet = (ex, s, o) => { const r = recOf(ex); return !!r && !(o && o.extra) && (s.type === "top" || (r === "topbo" && s.type === "bo")); };
 function exCard(day, ex, ei){
-  return `<article class="ex${recOf(ex) ? " rec-" + recOf(ex) : ""}">
+  return `<article class="ex${exFolded(day, ex, ei) ? " fold" : ""}${recOf(ex) ? " rec-" + recOf(ex) : ""}">
     <div class="ex-head">
       <div><div class="ex-idx">${String(ei+1).padStart(2,"0")}</div><div class="ex-name">${esc(ex.name)}</div>${recChip(ex)}${ex.meta ? `<div class="ex-meta">${esc(ex.meta)}</div>` : ""}${setupBlock(day, ex, ei)}</div>
       ${hasInfo(ex) ? `<button class="see" aria-expanded="false" aria-controls="cue-${day.id}-${ei}">Ver ejercicio</button>` : ""}
     </div>
+    <div class="fold-sum">${exFolded(day, ex, ei) ? foldLine(setsOf(day, ex, ei).filter(o => o.s.type !== "aprox").length, !!ex.check) : ""}</div>
     ${ex.alt ? `<div class="opt" role="group" aria-label="Opción del ejercicio"><button class="opt-b" data-ei="${ei}" data-o="a" aria-pressed="${!ex.isB && !ex.isC}">Opción A</button><button class="opt-b" data-ei="${ei}" data-o="b" aria-pressed="${!!ex.isB}">Opción B</button>${ex.alt2 ? `<button class="opt-b" data-ei="${ei}" data-o="c" aria-pressed="${!!ex.isC}">Opción C</button>` : ""}${ex.isB || ex.isC ? "" : `<span>¿Ocupada o no la hay? Usa la B: ${esc(ex.alt.name)}${ex.alt2 ? ` o la C: ${esc(ex.alt2.name)}` : ""}</span>`}</div>` : ""}
     ${hasInfo(ex) ? `<div class="cues" id="cue-${day.id}-${ei}" hidden>
       ${mediaHTML(ex, `${day.id}-${ei}`)}
@@ -1418,6 +1437,24 @@ function sidesHTML(day, ei, o, k, v){
     </div>${blk("R","kg","reps")}${blk("L","kgL","repsL")}${o.s.type === "aprox" ? "" : [["R","rpe",`derech${g}`],["L","rpeL",`izquierd${g}`]].map(([sd, f, w]) => `<div class="scale" data-rs="${sd}"${cur === sd ? "" : " hidden"}><span class="lab">RPE · ${limb.toLowerCase()} ${w}</span><div class="chips c10" data-f="${f}">${
       Array.from({length:10},(_,i)=>`<button class="chip" data-v="${i+1}" aria-pressed="${v[f]==i+1}">${i+1}</button>`).join("")}</div></div>`).join("")}`;
 }
+/* Celebración al marcar una serie y ejercicio que se pliega cuando están hechas todas sus series */
+const effSets = art => [...art.querySelectorAll(".set")].filter(s => !s.querySelector(".tag.aprox"));
+const foldLine = (n, chk) => `<b>✓</b>${chk ? "Hecho" : `${n} ${n === 1 ? "serie hecha" : "series hechas"}`}<span>Abrir</span>`;
+const foldTxt = art => foldLine(effSets(art).length, !!art.querySelector(".ok-row"));
+function exFolded(day, ex, ei){ const s = setsOf(day, ex, ei).filter(o => o.s.type !== "aprox"); return s.length > 0 && s.every(o => (log[o.k] || {}).done); }
+function celebrate(el, btn, done){
+  const art = el.closest(".ex"); if (!art) return;
+  if (!done){ art.classList.remove("fold"); return; }
+  btn.classList.remove("burst"); void btn.offsetWidth; btn.classList.add("burst");
+  setTimeout(() => btn.classList.remove("burst"), 700);
+  try { navigator.vibrate && navigator.vibrate(18); } catch(e){}
+  const eff = effSets(art);
+  if (!eff.length || !eff.every(s => s.classList.contains("done"))) return;
+  art.classList.remove("win"); void art.offsetWidth; art.classList.add("win");
+  setTimeout(() => { art.classList.remove("win");
+    if (effSets(art).every(s => s.classList.contains("done"))){ const f = art.querySelector(".fold-sum"); if (f) f.innerHTML = foldTxt(art); art.classList.add("fold"); } }, 1000);
+}
+document.addEventListener("click", e => { const a = e.target.closest(".ex.fold"); if (a){ e.preventDefault(); a.classList.remove("fold"); } }, true);
 function wireSet(el){
   const k = el.dataset.k;
   const get = () => (log[k] = log[k] || {});
@@ -1447,6 +1484,7 @@ function wireSet(el){
   el.querySelectorAll(".check").forEach(c => c.onclick = () => {
     const v = get(); v.done = !v.done; if (v.done) markStart(CLIENTS[code].days[dayIdx]);
     el.classList.toggle("done", v.done); el.querySelectorAll(".check").forEach(x => x.setAttribute("aria-pressed", String(v.done)));
+    celebrate(el, c, v.done);
     save(); updateBar(); topHint(el, k, v.done);
   });
 }
