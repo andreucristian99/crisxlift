@@ -943,6 +943,13 @@ function seedHistory(c){
 /* Volumen de una serie: en unilaterales suma brazo derecho + izquierdo */
 const setVol = v => n0(v.kg) * (parseInt(v.reps)||0) + n0(v.kgL) * (parseInt(v.repsL)||0);
 const hasVal = x => x != null && x !== "";
+/* RPE por lado en unilaterales: rpe = lado derecho, rpeL = lado izquierdo */
+const hasRpe = v => hasVal(v.rpe) || hasVal(v.rpeL);
+const rpeTxt = v => hasVal(v.rpeL) ? `D ${hasVal(v.rpe) ? v.rpe : "—"} · I ${v.rpeL}` : v.rpe;
+/* Para la lectura frente al RIR pautado se usa el lado que más se aleja de lo pautado */
+const rpeOf = (v, tr) => { if (!hasVal(v.rpeL)) return v.rpe; if (!hasVal(v.rpe)) return v.rpeL;
+  if (tr == null) return Math.max(+v.rpe, +v.rpeL);
+  const t = 10 - (tr === "+2" ? 3 : +tr); return Math.abs(+v.rpeL - t) > Math.abs(+v.rpe - t) ? v.rpeL : v.rpe; };
 /* Abdominales a peso corporal: crunch sin "máquina" en el nombre, con ruedita o en paralelas → solo reps, sin kilos */
 const repsOnly = ex => !!ex && ((/crunch/i.test(ex.name || "") && !/m[aá]quina/i.test(ex.name || "")) || /ruedita|paralelas/i.test(ex.name || ""));
 /* Texto kg × reps; en unilaterales "D 12,5×10 · I 12,5×11" */
@@ -1389,7 +1396,7 @@ function setRow(day, ex, ei, o, canDel){
       ${lastHTML(lastFor(day.id, ei, s.type, o.ord))}
       <button class="check" aria-label="Marcar serie como hecha" aria-pressed="${!!v.done}">✓</button>
     </div>`}
-    ${s.type === "aprox" ? "" : `<div class="scale"><span class="lab">RPE</span><div class="chips c10" data-f="rpe">${
+    ${s.type === "aprox" || ex.uni ? "" : `<div class="scale"><span class="lab">RPE</span><div class="chips c10" data-f="rpe">${
       Array.from({length:10},(_,i)=>`<button class="chip" data-v="${i+1}" aria-pressed="${v.rpe==i+1}">${i+1}</button>`).join("")}</div></div>`}
   </div>`;
 }
@@ -1408,7 +1415,8 @@ function sidesHTML(day, ei, o, k, v){
   return `<div class="sides" role="group" aria-label="${limb}">
       <button class="side" data-s="R" aria-pressed="${cur === "R"}">${limb} derech${g}<small>${mini(v.kg, v.reps)}</small></button>
       <button class="side" data-s="L" aria-pressed="${cur === "L"}">${limb} izquierd${g}<small>${mini(v.kgL, v.repsL)}</small></button>
-    </div>${blk("R","kg","reps")}${blk("L","kgL","repsL")}`;
+    </div>${blk("R","kg","reps")}${blk("L","kgL","repsL")}${o.s.type === "aprox" ? "" : [["R","rpe",`derech${g}`],["L","rpeL",`izquierd${g}`]].map(([sd, f, w]) => `<div class="scale" data-rs="${sd}"${cur === sd ? "" : " hidden"}><span class="lab">RPE · ${limb.toLowerCase()} ${w}</span><div class="chips c10" data-f="${f}">${
+      Array.from({length:10},(_,i)=>`<button class="chip" data-v="${i+1}" aria-pressed="${v[f]==i+1}">${i+1}</button>`).join("")}</div></div>`).join("")}`;
 }
 function wireSet(el){
   const k = el.dataset.k;
@@ -1424,11 +1432,12 @@ function wireSet(el){
     get().side = b.dataset.s; save();
     el.querySelectorAll(".side").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     el.querySelectorAll(".nums[data-side]").forEach(n => n.hidden = n.dataset.side !== b.dataset.s);
+    el.querySelectorAll(".scale[data-rs]").forEach(n => n.hidden = n.dataset.rs !== b.dataset.s);
   });
   el.querySelectorAll(".chips").forEach(group => {
     group.addEventListener("click", e => {
       const b = e.target.closest(".chip"); if (!b) return;
-      const f = group.dataset.f, val = f === "rpe" ? +b.dataset.v : b.dataset.v;
+      const f = group.dataset.f, val = f.startsWith("rpe") ? +b.dataset.v : b.dataset.v;
       const cur = get()[f];
       get()[f] = cur === val ? null : val;
       group.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === b && get()[f] !== null)));
@@ -1714,7 +1723,7 @@ function renderHistory(){
         <span class="s-date">${e.imported ? esc(e.week) + " · desde tu Excel" : esc(date) + " · " + done + "/" + tot + " series"}</span>
       </summary>
       <div class="sess-body">${e.exercises.map(ex => `<div><h4>${esc(ex.name)}</h4><table><thead><tr><th>Serie</th><th>Kg</th><th>Reps</th><th>RPE</th><th>Obj.</th></tr></thead><tbody>${
-        ex.sets.map(s => `<tr><td>${TYPE_LABEL[s.type]}</td>${s.kgL !== undefined ? cell(hasVal(s.kg) || hasVal(s.kgL) ? `D ${hasVal(s.kg) ? fmt(s.kg) : "—"} / I ${hasVal(s.kgL) ? fmt(s.kgL) : "—"}` : "") : cell(s.kg === "" ? "" : fmt(s.kg))}${s.kgL !== undefined ? cell(hasVal(s.reps) || hasVal(s.repsL) ? `${s.reps || "—"} / ${s.repsL || "—"}` : "") : cell(s.reps)}${cell(s.rpe)}${cell(s.tRir != null ? "RIR " + s.tRir : s.rir)}</tr>`).join("")}</tbody></table>${ex.note ? `<p class="h-note">📝 ${esc(ex.note)}</p>` : ""}</div>`).join("")}
+        ex.sets.map(s => `<tr><td>${TYPE_LABEL[s.type]}</td>${s.kgL !== undefined ? cell(hasVal(s.kg) || hasVal(s.kgL) ? `D ${hasVal(s.kg) ? fmt(s.kg) : "—"} / I ${hasVal(s.kgL) ? fmt(s.kgL) : "—"}` : "") : cell(s.kg === "" ? "" : fmt(s.kg))}${s.kgL !== undefined ? cell(hasVal(s.reps) || hasVal(s.repsL) ? `${s.reps || "—"} / ${s.repsL || "—"}` : "") : cell(s.reps)}${cell(rpeTxt(s))}${cell(s.tRir != null ? "RIR " + s.tRir : s.rir)}</tr>`).join("")}</tbody></table>${ex.note ? `<p class="h-note">📝 ${esc(ex.note)}</p>` : ""}</div>`).join("")}
         ${e.imported ? "" : `<button class="btn s-share" data-sid="${esc(String(e.id || e.ts))}">🖼️ Compartir imagen con Cris</button>`}
         ${e.imported ? "" : `<button class="ghost s-edit" data-sid="${esc(String(e.id || e.ts))}">✏️ Corregir series (si te faltó apuntar algo)</button>`}
         ${e.imported ? "" : `<div class="s-del" data-sid="${esc(String(e.id || e.ts))}"><button class="s-del-b" data-del="ask">Borrar esta sesión</button></div>`}
@@ -1786,7 +1795,7 @@ function editSession(e){
       const uni = s.kgL !== undefined, rpe = s.type === "aprox" ? "" : inp(ei, si, "rpe", s.rpe, "RPE");
       const rows = uni
         ? `<div class="ed-row"><b class="ed-side">Der.</b>${inp(ei,si,"kg",s.kg,"Kg",1)}${inp(ei,si,"reps",s.reps,"Reps")}${rpe}</div>
-           <div class="ed-row"><b class="ed-side">Izq.</b>${inp(ei,si,"kgL",s.kgL,"Kg",1)}${inp(ei,si,"repsL",s.repsL,"Reps")}</div>`
+           <div class="ed-row"><b class="ed-side">Izq.</b>${inp(ei,si,"kgL",s.kgL,"Kg",1)}${inp(ei,si,"repsL",s.repsL,"Reps")}${s.type === "aprox" ? "" : inp(ei, si, "rpeL", s.rpeL, "RPE")}</div>`
         : `<div class="ed-row"><span></span>${inp(ei,si,"kg",s.kg,"Kg",1)}${inp(ei,si,"reps",s.reps,"Reps")}${rpe}</div>`;
       return `<div class="ed-set"><div><span class="rp-t ${s.type}">${s.type === "aprox" ? "Aprox." : TYPE_LABEL[s.type]}${s.extra ? " +" : ""}</span></div>${rows}</div>`;
     }).join("")}</div>`).join("")}
@@ -1802,7 +1811,7 @@ function editSession(e){
   sh.querySelector("#ed-save").onclick = () => {
     sh.querySelectorAll("input[data-f]").forEach(i => {
       const s = W[+i.dataset.ei].sets[+i.dataset.si], f = i.dataset.f, val = i.value.trim().replace(",", ".");
-      if (f === "rpe"){ const n = parseInt(val); s.rpe = n >= 1 && n <= 10 ? n : null; }
+      if (f === "rpe" || f === "rpeL"){ const n = parseInt(val); s[f] = n >= 1 && n <= 10 ? n : null; }
       else s[f] = val;
     });
     W.forEach(ex => { if (!ex.check) ex.sets.forEach(s => { if ([s.kg, s.reps, s.kgL, s.repsL].some(hasVal)) s.done = true; }); });
@@ -2013,12 +2022,12 @@ function showSummary(){
   const cell = v => v === undefined || v === null || v === "" ? `<td class="miss">—</td>` : `<td>${esc(v)}</td>`;
   const FB = progressFeedback(day);
   const tables = exs(day).map((ex,ei) => `<section class="rp-ex"><div class="rp-ex-h"><span class="rp-n">${String(ei+1).padStart(2,"0")}</span><h3>${esc(ex.name)}</h3></div>${setupPdf(day, ex, ei)}<table><thead><tr><th>Serie</th><th class="r">Kg</th><th class="r">Reps</th><th class="r">RPE</th><th class="r">RIR obj.</th><th class="r">Lectura</th></tr></thead><tbody>${
-    setsOf(day,ex,ei).map(o => { const s = o.s, v = log[o.k] || {}, tr = tRir(ex, s), rd = rpeRead(v.rpe, tr);
-      const has = [v.kg, v.reps, v.kgL, v.repsL].some(hasVal) || v.rpe != null;
+    setsOf(day,ex,ei).map(o => { const s = o.s, v = log[o.k] || {}, tr = tRir(ex, s), rd = rpeRead(rpeOf(v, tr), tr);
+      const has = [v.kg, v.reps, v.kgL, v.repsL].some(hasVal) || hasRpe(v);
       const c = (x, r) => x === undefined || x === null || x === "" ? `<td class="miss r">—</td>` : `<td class="r">${esc(x)}</td>`;
       const kgv = ex.uni ? (hasVal(v.kg) || hasVal(v.kgL) ? `D ${hasVal(v.kg) ? fmt(+v.kg) : "—"} / I ${hasVal(v.kgL) ? fmt(+v.kgL) : "—"}` : "") : (v.kg == null || v.kg === "" ? "" : fmt(+v.kg));
       const repv = ex.uni ? (hasVal(v.reps) || hasVal(v.repsL) ? `${v.reps || "—"} / ${v.repsL || "—"}` : "") : v.reps;
-      return `<tr${has ? "" : ` class="skip"`}><td><span class="rp-t ${s.type}">${TYPE_LABEL[s.type]}${o.extra ? " +" : ""}</span></td>${c(kgv)}${c(repv)}${c(v.rpe)}${c(tr != null ? tr : "")}${rd ? `<td class="r"><span class="rp-pill ${rd.cls}">${esc(rd.txt)}</span></td>` : `<td class="miss r">—</td>`}</tr>`; }).join("")
+      return `<tr${has ? "" : ` class="skip"`}><td><span class="rp-t ${s.type}">${TYPE_LABEL[s.type]}${o.extra ? " +" : ""}</span></td>${c(kgv)}${c(repv)}${c(rpeTxt(v))}${c(tr != null ? tr : "")}${rd ? `<td class="r"><span class="rp-pill ${rd.cls}">${esc(rd.txt)}</span></td>` : `<td class="miss r">—</td>`}</tr>`; }).join("")
   }</tbody></table>${noteOf(day, ei) ? `<p class="rp-note"><b>Nota:</b> ${esc(noteOf(day, ei))}</p>` : ""}</section>`).join("");
   const warmDone = !!log[day.id + "-warm"], hasWarm = !!(day.warm && day.warm.length);
   const progHTML = FB.length ? `<div class="rp-prog"><div class="rp-h">Progreso · top set vs. última vez</div>${FB.map(x => `<div class="rp-pr ${x.cls}"><span>${esc(x.name)}</span><em>${esc(x.badge)}</em></div>`).join("")}</div>` : "";
@@ -2026,7 +2035,7 @@ function showSummary(){
   const E = { id: entryId, ts: Date.now(), dayId: day.id, dayLabel: day.label, block: sinceTxt(cl) || undefined, fb: FB,
     exercises: exs(day).map((ex,ei) => ({ name: ex.name, note: noteOf(day, ei) || undefined, setupHTML: setupPdf(day, ex, ei) || undefined, sets: setsOf(day,ex,ei).map(o => {
       const s = o.s, v = log[o.k] || {};
-      return { extra: o.extra || undefined, type: s.type, target: s.target || undefined, kg: v.kg ?? "", reps: v.reps ?? "", ...(ex.uni ? { kgL: v.kgL ?? "", repsL: v.repsL ?? "" } : {}), rpe: v.rpe ?? null, rir: v.rir ?? null, tRir: tRir(ex, s), done: !!v.done };
+      return { extra: o.extra || undefined, type: s.type, target: s.target || undefined, kg: v.kg ?? "", reps: v.reps ?? "", ...(ex.uni ? { kgL: v.kgL ?? "", repsL: v.repsL ?? "", rpeL: v.rpeL ?? null } : {}), rpe: v.rpe ?? null, rir: v.rir ?? null, tRir: tRir(ex, s), done: !!v.done };
     })})), warm: !!log[day.id + "-warm"], cool: !!log[day.id + "-cool"],
     feel: log[day.id + "-feel"] || undefined, dur: (() => { const t = log[day.id + "-t0"], m = t ? Math.round((Date.now() - t) / 60000) : 0; return m >= 5 && m <= 240 ? m : undefined; })()
   };
@@ -2061,11 +2070,11 @@ function showSummary(){
     exs(day).forEach((ex,ei) => {
       L.push("", ex.name.toUpperCase());
       setsOf(day,ex,ei).forEach(o => {
-        const st = o.s, v = log[o.k] || {}, tr = tRir(ex, st), rd = rpeRead(v.rpe, tr);
+        const st = o.s, v = log[o.k] || {}, tr = tRir(ex, st), rd = rpeRead(rpeOf(v, tr), tr);
         const has = [v.kg, v.reps, v.kgL, v.repsL].some(hasVal);
-        if (!has && v.rpe == null){ L.push(`- ${TYPE_LABEL[st.type]}${o.extra ? " extra" : ""}: sin registrar`); return; }
+        if (!has && !hasRpe(v)){ L.push(`- ${TYPE_LABEL[st.type]}${o.extra ? " extra" : ""}: sin registrar`); return; }
         const kgr = has ? kgx(v, ex.uni) : "sin kg/reps";
-        L.push(`- ${TYPE_LABEL[st.type]}${o.extra ? " extra" : ""}: ${kgr}${v.rpe != null ? ` · RPE ${v.rpe}` : ""}${tr != null ? ` (obj. RIR ${tr}${rd ? ` → ${rd.txt}` : ""})` : ""}${v.done ? "" : " · no marcada"}`);
+        L.push(`- ${TYPE_LABEL[st.type]}${o.extra ? " extra" : ""}: ${kgr}${hasRpe(v) ? ` · RPE ${rpeTxt(v)}` : ""}${tr != null ? ` (obj. RIR ${tr}${rd ? ` → ${rd.txt}` : ""})` : ""}${v.done ? "" : " · no marcada"}`);
       });
       if (noteOf(day, ei)) L.push(`📝 Nota: ${noteOf(day, ei)}`);
     });
@@ -2179,13 +2188,13 @@ function entryPaper(e){
     const rows = ex.sets.filter(v => v.type !== "aprox" || [v.kg, v.reps, v.kgL, v.repsL].some(hasVal)).map(v => {
       const snH = v.type !== "aprox" ? `<span class="rq-sn">Serie ${++sn}</span>` : "";
       const has = [v.kg, v.reps, v.kgL, v.repsL].some(hasVal);
-      const rd = rpeRead(v.rpe, v.tRir), obj = rpTarget(v, def);
+      const rd = rpeRead(rpeOf(v, v.tRir), v.tRir), obj = rpTarget(v, def);
       const objH = v.type !== "aprox" && obj ? `<span class="rq-sobj">— Objetivo <b>${esc(obj)}</b>${v.tRir != null ? ` · ${v.tRir === "0" ? "fallo" : "RIR " + esc(v.tRir)}` : ""}</span>` : "";
-      return `<div class="rq-set${has || v.rpe != null ? "" : " skip"}">
+      return `<div class="rq-set${has || hasRpe(v) ? "" : " skip"}">
         <div class="rq-st"><span class="rp-t ${v.type}">${v.type === "aprox" ? "Aprox." : TYPE_LABEL[v.type] || ""}${v.extra ? " +" : ""}</span>${snH}${objH}</div>
         <div class="rq-row">
         <span class="rq-res">${has ? esc(rpSet(v)) : "Sin registrar"}</span>
-        <span class="rq-rpe">${v.rpe != null ? `RPE <b>${esc(v.rpe)}</b>` : ""}</span>
+        <span class="rq-rpe">${hasRpe(v) ? `RPE <b>${esc(rpeTxt(v))}</b>` : ""}</span>
         <span class="rq-rd">${rd ? `<span class="rp-pill ${rd.cls}">${esc(rd.txt)}</span>` : ""}</span>
       </div></div>`;
     }).join("");

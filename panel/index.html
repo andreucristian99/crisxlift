@@ -341,13 +341,17 @@ function nvSession(s, ses){
   (s.exercises || []).forEach(ex => {
     let worst = null;
     (ex.sets || []).forEach(v => {
-      if (v.type === "aprox" || !v.done || !has(v.rpe)) return;
-      const rpe = num(v.rpe); rs.push(rpe);
-      if (!has(v.tRir)) return;
-      const t = rirNum(String(v.tRir)), d = (10 - rpe) - t; exp.push(10 - t);
-      if (d >= 2){ corto++; if (!worst || d > worst.d) worst = { d, rpe, t: v.tRir, k: "corto" }; }
-      else if (d < 0){ pasado++; if (!worst) worst = { d, rpe, t: v.tRir, k: "pasado" }; }
-      else ok++;
+      if (v.type === "aprox" || !v.done) return;
+      /* Unilaterales: cada lado cuenta con su propio RPE (rpe = derecho, rpeL = izquierdo) */
+      [[v.rpe, has(v.rpeL) ? " (lado der.)" : ""], [v.rpeL, " (lado izq.)"]].forEach(([r, sd]) => {
+        if (!has(r)) return;
+        const rpe = num(r); rs.push(rpe);
+        if (!has(v.tRir)) return;
+        const t = rirNum(String(v.tRir)), d = (10 - rpe) - t; exp.push(10 - t);
+        if (d >= 2){ corto++; if (!worst || d > worst.d) worst = { d, rpe, t: v.tRir, k: "corto", sd }; }
+        else if (d < 0){ pasado++; if (!worst) worst = { d, rpe, t: v.tRir, k: "pasado", sd }; }
+        else ok++;
+      });
     });
     if (worst) warns.push({ ex: ex.name, ...worst });
   });
@@ -384,7 +388,7 @@ function nvHTML(rows){
       ${s.feel || s.dur ? `<span class="nv-l">${s.feel ? `Llegó: <b>${esc(FEEL[s.feel] || s.feel)}</b>` : ""}${s.feel && s.dur ? " · " : ""}${s.dur ? `⏱ ${durTxt(s.dur)}` : ""}</span>` : ""}
       <span class="nv-l">${k.x.done}/${k.x.all} series · ${k.rpe != null ? `RPE medio <b>${fmt(Math.round(k.rpe * 10) / 10)}</b>${k.rpeExp != null ? ` <small>(pautado ~${fmt(Math.round(k.rpeExp * 10) / 10)})</small>` : ""}${k.verdict ? `<span class="tag ${k.verdict.cls}">${k.verdict.txt}</span>` : ""}` : `<span class="same">sin RPE marcado</span>`}</span>
       ${sp.length ? `<span class="nv-l">${sp.join(" · ")}</span>` : `<span class="nv-l same">Primera vez con estos ejercicios</span>`}
-      ${k.warns.slice(0, 3).map(w => `<span class="nv-w">⚠️ ${esc(w.ex)}: RPE ${fmt(w.rpe)} con ${w.t === "0" ? "fallo" : "RIR " + esc(w.t)} pautado → ${w.k === "corto" ? "le sobraron reps" : "se pasó de intensidad"}</span>`).join("")}
+      ${k.warns.slice(0, 3).map(w => `<span class="nv-w">⚠️ ${esc(w.ex)}${w.sd || ""}: RPE ${fmt(w.rpe)} con ${w.t === "0" ? "fallo" : "RIR " + esc(w.t)} pautado → ${w.k === "corto" ? "le sobraron reps" : "se pasó de intensidad"}</span>`).join("")}
       ${(s.exercises || []).filter(ex => has(ex.note)).map(ex => `<span class="nv-n">📝 <b>${esc(ex.name)}:</b> ${esc(ex.note)}</span>`).join("")}
       ${k.stuck.length ? `<span class="nv-w s">⏸ Sin cambios 3 sesiones: ${esc(k.stuck.slice(0, 3).join(", "))}</span>` : ""}
     </button>`; }).join("")}</div>`;
@@ -505,7 +509,7 @@ function topOf(ex){
   const uni = has(t.kgL) || has(t.repsL);
   const kg = uni ? Math.max(num(t.kg), num(t.kgL)) : num(t.kg);
   const reps = uni ? Math.max(parseInt(t.reps) || 0, parseInt(t.repsL) || 0) : (parseInt(t.reps) || 0);
-  return { kg, reps, rpe: t.rpe, uni, txt: uni ? `D ${has(t.kg) ? fmt(num(t.kg)) : "—"}×${t.reps || "—"} · I ${has(t.kgL) ? fmt(num(t.kgL)) : "—"}×${t.repsL || "—"}` : kg ? `${fmt(kg)}×${reps}` : `${reps} reps` };
+  return { kg, reps, rpe: has(t.rpeL) ? `D ${has(t.rpe) ? t.rpe : "—"} · I ${t.rpeL}` : t.rpe, uni, txt: uni ? `D ${has(t.kg) ? fmt(num(t.kg)) : "—"}×${t.reps || "—"} · I ${has(t.kgL) ? fmt(num(t.kgL)) : "—"}×${t.repsL || "—"}` : kg ? `${fmt(kg)}×${reps}` : `${reps} reps` };
 }
 function cmp(a, b){
   if (!a || !b) return null;
@@ -554,7 +558,7 @@ function openSession(r, s){
         const lab = TYPE[v.type] || v.type;
         const kg = uni ? `D ${has(v.kg) ? fmt(num(v.kg)) : "—"} / I ${has(v.kgL) ? fmt(num(v.kgL)) : "—"}` : has(v.kg) ? fmt(num(v.kg)) : "—";
         const reps = uni ? `${v.reps || "—"} / ${v.repsL || "—"}` : (has(v.reps) ? esc(v.reps) : "—");
-        return `<tr class="${v.done ? "" : "no"}"><td><span class="tp t-${esc(v.type)}">${esc(lab)}</span></td><td>${kg}</td><td>${reps}</td><td>${v.rpe != null && v.rpe !== "" ? esc(v.rpe) : "—"}</td><td>${v.tRir != null && v.tRir !== "" ? esc(v.tRir) : "—"}</td></tr>`;
+        return `<tr class="${v.done ? "" : "no"}"><td><span class="tp t-${esc(v.type)}">${esc(lab)}</span></td><td>${kg}</td><td>${reps}</td><td>${has(v.rpeL) ? `D ${has(v.rpe) ? esc(v.rpe) : "—"} / I ${esc(v.rpeL)}` : has(v.rpe) ? esc(v.rpe) : "—"}</td><td>${v.tRir != null && v.tRir !== "" ? esc(v.tRir) : "—"}</td></tr>`;
       }).join("")}</tbody></table>${ex.note ? `<p class="note">📝 ${esc(ex.note)}</p>` : ""}</div>`; }).join("")}
     <p class="note" style="text-align:center">Las series en gris no se marcaron como hechas.</p>
   </div>`;
