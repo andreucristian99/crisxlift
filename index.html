@@ -1499,8 +1499,20 @@ document.addEventListener("click", e => {
   const art = b.closest(".ex"), f = art.querySelector(".fold-sum");
   if (f) f.innerHTML = foldTxt(art);
   log[art.dataset.fk] = true; save(); art.classList.add("fold");
-  if (art.getBoundingClientRect().top < 70) art.scrollIntoView({ block: "start", behavior: "smooth" });
 }, true);
+/* Al marcar una serie la pantalla no se mueve sola. Si el teclado de kg/reps estaba abierto, al cerrarse
+   el móvil recolocaba la página hacia arriba: durante un momento se mantiene donde estaba
+   (si el cliente toca la pantalla para deslizar, manda él). */
+let holdY = null, holdT = 0;
+document.addEventListener("pointerdown", e => {
+  if (!e.target.closest(".check")) return;
+  holdY = window.scrollY; holdT = Date.now() + 900;
+  const a = document.activeElement; if (a && a.matches("input,textarea")) a.blur();
+}, true);
+const holdScroll = () => { if (holdY !== null && Date.now() < holdT && Math.abs(window.scrollY - holdY) > 2) window.scrollTo(0, holdY); };
+window.addEventListener("scroll", holdScroll, { passive: true });
+if (window.visualViewport){ visualViewport.addEventListener("resize", holdScroll); visualViewport.addEventListener("scroll", holdScroll); }
+["touchstart", "wheel"].forEach(ev => window.addEventListener(ev, e => { if (!(e.target.closest && e.target.closest(".check"))) holdY = null; }, { passive: true, capture: true }));
 function wireSet(el){
   const k = el.dataset.k;
   const get = () => (log[k] = log[k] || {});
