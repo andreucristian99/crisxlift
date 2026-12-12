@@ -179,9 +179,37 @@ button{cursor:pointer}
 .h-sec{display:flex;flex-direction:column;gap:12px;margin-top:22px}
 .h-title{font-family:var(--display);font-weight:800;font-size:22px;text-transform:uppercase;margin:0}
 .sub{font-size:13px;color:var(--muted);margin:-6px 0 0}
-.picker{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
-.pick{flex:0 0 auto;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--muted)}
-.pick[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+/* Mi progreso: buscador + lista vertical de ejercicios (se abre el gráfico debajo del tocado) */
+.ex-find{position:relative}
+.ex-find svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;stroke:var(--muted);fill:none;stroke-width:2.2;pointer-events:none}
+.ex-find input{width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:13px 40px 13px 42px;font-size:16px;color:var(--fg);font-family:inherit;outline:none;-webkit-appearance:none}
+.ex-find input:focus{border-color:var(--accent)}
+.ex-find input::placeholder{color:var(--muted)}
+.ex-find .x{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:var(--surface-2);border:0;border-radius:999px;width:26px;height:26px;color:var(--fg);font-size:14px;line-height:1}
+.ex-list{display:flex;flex-direction:column;gap:8px}
+.ex-it{background:var(--surface);border-radius:16px;border:1.5px solid transparent;overflow:hidden;transition:border-color .2s}
+.ex-it.open{border-color:rgba(255,138,61,.45)}
+.ex-hd{width:100%;display:grid;grid-template-columns:1fr auto 16px;align-items:center;gap:12px;background:none;border:0;padding:13px 14px;text-align:left;color:var(--fg)}
+.ex-nm{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ex-nm b{font-size:15px;font-weight:700;line-height:1.2}
+.ex-nm small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ex-nm small i{font-style:normal;font-weight:700}
+.ex-nm small i.up{color:var(--ok)} .ex-nm small i.down{color:var(--warn)}
+.ex-sp{width:58px;height:24px;display:block}
+.ex-sp path{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.ex-sp circle{fill:var(--accent)}
+.ex-sp.none path{stroke:var(--line)}
+.ex-ch{color:var(--muted);font-size:18px;transition:transform .2s;text-align:center}
+.ex-it.open .ex-ch{transform:rotate(90deg);color:var(--accent)}
+.ex-it .card{background:none;border-top:1px solid var(--line);border-radius:0;padding:14px}
+.dsel{display:flex;flex-direction:column;gap:8px}
+.dsel-t{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.dsel-t b{color:var(--accent);letter-spacing:normal;text-transform:none;font-size:13px}
+.dsel-c{display:flex;flex-wrap:wrap;gap:6px}
+.dchip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;color:var(--muted)}
+.dchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.row .dtag{display:block;font-size:11px;color:var(--accent);font-weight:600;margin-top:1px}
+.ex-none{color:var(--muted);font-size:14px;text-align:center;padding:14px}
 .card{background:var(--surface);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:14px}
 .metric{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border-radius:10px;padding:3px}
 .metric button{background:none;border:0;border-radius:8px;padding:7px;font-size:13px;font-weight:700;color:var(--muted)}
@@ -191,7 +219,13 @@ button{cursor:pointer}
 .delta{font-size:13px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--bg)}
 .delta.up{color:var(--ok)} .delta.down{color:var(--warn)} .delta.same{color:var(--muted)}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
-.chart .grid{stroke:var(--line)}
+.chart .grid{stroke:var(--line);stroke-dasharray:3 4}
+.chart .area{fill:url(#cx-grad)}
+.chart .halo{fill:rgba(255,138,61,.18)}
+.chart .guide{stroke:rgba(255,255,255,.25);stroke-dasharray:2 3}
+.chart .bub rect{fill:var(--fg)}
+.chart .bub text{fill:var(--bg);font-size:11px;font-weight:800;font-family:var(--body)}
+.chart .best{fill:var(--ok);font-size:10px;font-weight:700;font-family:var(--body)}
 .chart .axis{fill:var(--muted);font-size:11px;font-family:var(--body)}
 .chart .ln{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .chart .hit{fill:transparent;cursor:pointer}
@@ -534,6 +568,8 @@ input,textarea{caret-color:var(--accent)}
 .ex.fold{cursor:pointer;gap:6px;padding-block:12px}
 .ex.fold > :not(.ex-head):not(.fold-sum),.ex.fold .see,.ex.fold .ex-head > div > :not(.ex-idx):not(.ex-name){display:none}
 .ex.fold .ex-name{font-size:17px}
+.fold-ok{align-self:center;background:rgba(74,222,128,.1);border:1.5px solid var(--ok);color:var(--ok);border-radius:999px;padding:9px 18px;font-size:14px;font-weight:800;letter-spacing:.02em;margin-top:2px}
+.fold-ok[hidden]{display:none}
 .ex.fold .fold-sum{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .ex.fold .fold-sum b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ok);color:var(--bg);font-size:13px}
 .ex.fold .fold-sum span{margin-left:auto;color:var(--accent);font-weight:700}
@@ -835,7 +871,7 @@ function renderLogin(){
   }
 }
 
-let view = "home", hist = [], progEx = null, progMetric = "top", crea = {}, creaMonth = 0, creaOpen = false;
+let view = "home", hist = [], progEx = null, progQ = "", progDay = {}, progPts = [], progMetric = "top", crea = {}, creaMonth = 0, creaOpen = false;
 
 function login(c){
   code = c; store.set("cx-code", c);
@@ -1373,7 +1409,7 @@ const recOf = ex => ex && (ex.rec === "top" || ex.rec === "topbo") ? ex.rec : ""
 const recChip = ex => { const r = recOf(ex); return r ? `<div class="rec ${r}">🎥 ${r === "top" ? "Grábate el top set" : "Grábate el top set y el back-off"}</div>` : ""; };
 const recSet = (ex, s, o) => { const r = recOf(ex); return !!r && !(o && o.extra) && (s.type === "top" || (r === "topbo" && s.type === "bo")); };
 function exCard(day, ex, ei){
-  return `<article class="ex${exFolded(day, ex, ei) ? " fold" : ""}${recOf(ex) ? " rec-" + recOf(ex) : ""}">
+  return `<article data-fk="${day.id}-fold-${ei}" class="ex${exFolded(day, ex, ei) && log[day.id + "-fold-" + ei] ? " fold" : ""}${recOf(ex) ? " rec-" + recOf(ex) : ""}">
     <div class="ex-head">
       <div><div class="ex-idx">${String(ei+1).padStart(2,"0")}</div><div class="ex-name">${esc(ex.name)}</div>${recChip(ex)}${ex.meta ? `<div class="ex-meta">${esc(ex.meta)}</div>` : ""}${setupBlock(day, ex, ei)}</div>
       ${hasInfo(ex) ? `<button class="see" aria-expanded="false" aria-controls="cue-${day.id}-${ei}">Ver ejercicio</button>` : ""}
@@ -1387,6 +1423,7 @@ function exCard(day, ex, ei){
     <button class="add-aprox" data-ei="${ei}">+ Aproximación</button>
     ${(sets => sets.map(o => setRow(day,ex,ei,o, o.extra && o.xi === sets.filter(x => x.extra).length - 1)).join(""))(setsOf(day,ex,ei))}
     ${noteHTML(day, ei)}
+    <button class="fold-ok"${exFolded(day, ex, ei) ? "" : " hidden"}>✓ OKAY · cerrar ejercicio</button>
   </article>`;
 }
 
@@ -1444,17 +1481,26 @@ const foldTxt = art => foldLine(effSets(art).length, !!art.querySelector(".ok-ro
 function exFolded(day, ex, ei){ const s = setsOf(day, ex, ei).filter(o => o.s.type !== "aprox"); return s.length > 0 && s.every(o => (log[o.k] || {}).done); }
 function celebrate(el, btn, done){
   const art = el.closest(".ex"); if (!art) return;
-  if (!done){ art.classList.remove("fold"); return; }
+  const ok = art.querySelector(".fold-ok");
+  if (!done){ art.classList.remove("fold"); delete log[art.dataset.fk]; if (ok) ok.hidden = true; return; }
   btn.classList.remove("burst"); void btn.offsetWidth; btn.classList.add("burst");
   setTimeout(() => btn.classList.remove("burst"), 700);
   try { navigator.vibrate && navigator.vibrate(18); } catch(e){}
   const eff = effSets(art);
   if (!eff.length || !eff.every(s => s.classList.contains("done"))) return;
   art.classList.remove("win"); void art.offsetWidth; art.classList.add("win");
-  setTimeout(() => { art.classList.remove("win");
-    if (effSets(art).every(s => s.classList.contains("done"))){ const f = art.querySelector(".fold-sum"); if (f) f.innerHTML = foldTxt(art); art.classList.add("fold"); } }, 1000);
+  if (ok) ok.hidden = false;
+  setTimeout(() => art.classList.remove("win"), 1000);
 }
-document.addEventListener("click", e => { const a = e.target.closest(".ex.fold"); if (a){ e.preventDefault(); a.classList.remove("fold"); } }, true);
+document.addEventListener("click", e => {
+  const a = e.target.closest(".ex.fold");
+  if (a){ e.preventDefault(); e.stopPropagation(); a.classList.remove("fold"); delete log[a.dataset.fk]; save(); return; }
+  const b = e.target.closest(".fold-ok"); if (!b) return;
+  const art = b.closest(".ex"), f = art.querySelector(".fold-sum");
+  if (f) f.innerHTML = foldTxt(art);
+  log[art.dataset.fk] = true; save(); art.classList.add("fold");
+  if (art.getBoundingClientRect().top < 70) art.scrollIntoView({ block: "start", behavior: "smooth" });
+}, true);
 function wireSet(el){
   const k = el.dataset.k;
   const get = () => (log[k] = log[k] || {});
@@ -1658,17 +1704,23 @@ function allExercises(){
   return out;
 }
 /* Por sesión: top set (o la serie efectiva más pesada si no hay top) y volumen efectivo del ejercicio */
-function exSeries(name){
+function exSeries(name, dayId){
   const pts = [];
   hist.forEach(e => {
+    if (dayId && e.dayId !== dayId) return;
     const ex = e.exercises.find(x => x.name === name); if (!ex) return;
     const work = ex.sets.filter(s => s.done && s.type !== "aprox" && s.kg !== "" && s.reps !== "");
     if (!work.length) return;
     const top = work.find(s => s.type === "top") || work.reduce((a,b) => n0(b.kg) > n0(a.kg) ? b : a);
-    pts.push({ ts: e.ts, kg: n0(top.kg), reps: parseInt(top.reps)||0, rir: top.rir, rpe: top.rpe,
+    pts.push({ ts: e.ts, day: e.dayId, dl: e.dayLabel, kg: n0(top.kg), reps: parseInt(top.reps)||0, rir: top.rir, rpe: top.rpe,
       vol: work.reduce((a,s) => a + n0(s.kg) * (parseInt(s.reps)||0), 0) });
   });
-  return pts;
+  return pts.sort((a,b) => a.ts - b.ts);
+}
+/* La vez anterior del MISMO día de rutina (Upper A con Upper A, Legday con Legday) */
+function prevSameDay(pts, i){
+  for (let j = i - 1; j >= 0; j--) if (pts[j].day === pts[i].day) return pts[j];
+  return undefined;
 }
 /* Gráfico de progreso: eje con números redondos, sin relleno (el eje no empieza en 0),
    como mucho 5 fechas abajo y cada punto se puede tocar para ver su dato */
@@ -1676,28 +1728,52 @@ function niceStep(range){
   const raw = range / 3, p = Math.pow(10, Math.floor(Math.log10(raw)));
   return [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= raw);
 }
-function chartSVG(pts, key){
-  const W = 320, H = 150, L = 34, R = 12, T = 18, B = 22;
+function chartSVG(pts, key, lab){
+  const W = 320, H = 172, L = 34, R = 14, T = 30, B = 24, n = pts.length;
   const vals = pts.map(p => p[key]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (lo === hi){ lo -= 1; hi += 1; }
   const st = niceStep(hi - lo); lo = Math.max(0, Math.floor(lo / st) * st); hi = Math.ceil(hi / st) * st;
   if (lo === Math.min(...vals) && lo - st >= 0) lo -= st;
-  const x = i => pts.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (pts.length - 1);
+  const x = i => n === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1);
   const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   const ticks = []; for (let t = lo; t <= hi + 1e-9; t += st) ticks.push(t);
-  const every = Math.ceil(pts.length / 5);
-  const showX = i => i === pts.length - 1 || (i % every === 0 && pts.length - 1 - i >= every);
+  const every = Math.ceil(n / 5);
+  const showX = i => i === n - 1 || (i % every === 0 && n - 1 - i >= every);
   const line = pts.map((p,i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join("");
+  const area = `${line}L${x(n-1).toFixed(1)},${H-B}L${x(0).toFixed(1)},${H-B}Z`;
+  const max = Math.max(...vals), best = vals.indexOf(max);
+  const lb = i => lab ? lab(pts[i]) : fmt(pts[i][key]);
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución">
+    <defs><linearGradient id="cx-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".35"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></linearGradient></defs>
     ${ticks.map(t => `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/><text class="axis" x="${L-6}" y="${y(t)+3}" text-anchor="end">${fmt(t)}</text>`).join("")}
+    ${n > 1 ? `<path class="area" d="${area}"/>` : ""}
     <path class="ln" d="${line}"/>
-    ${pts.map((p,i) => `<circle class="pt${i===pts.length-1?" last":""}" cx="${x(i)}" cy="${y(p[key])}" r="4"/>
-      ${showX(i) ? `<text class="axis" x="${x(i)}" y="${H-6}" text-anchor="${i === pts.length - 1 && pts.length > 1 ? "end" : i === 0 ? "start" : "middle"}">${esc(shortDate(p.ts))}</text>` : ""}`).join("")}
-    ${pts.map((p,i) => `<circle class="hit" data-i="${i}" cx="${x(i)}" cy="${y(p[key])}" r="16"/>`).join("")}
-    <text class="val" x="${x(pts.length-1)}" y="${y(pts[pts.length-1][key]) - 9}" text-anchor="end">${fmt(pts[pts.length-1][key])}</text>
+    ${n > 2 && best !== n - 1 ? `<text class="best" x="${x(best)}" y="${y(max) - 10}" text-anchor="${best === 0 ? "start" : "middle"}">★ mejor</text>` : ""}
+    <g id="c-sel"></g>
+    <circle class="halo" cx="${x(n-1)}" cy="${y(pts[n-1][key])}" r="9"/>
+    ${pts.map((p,i) => `<circle class="pt${i===n-1?" last":""}" cx="${x(i)}" cy="${y(p[key])}" r="${i === n-1 ? 4.5 : 3.5}"/>
+      ${showX(i) ? `<text class="axis" x="${x(i)}" y="${H-6}" text-anchor="${i === n - 1 && n > 1 ? "end" : i === 0 ? "start" : "middle"}">${esc(shortDate(p.ts))}</text>` : ""}`).join("")}
+    <g id="c-bub">${chartBub(x(n-1), y(pts[n-1][key]), lb(n-1), W, R, L)}</g>
+    ${pts.map((p,i) => `<circle class="hit" data-i="${i}" data-x="${x(i).toFixed(1)}" data-y="${y(p[key]).toFixed(1)}" data-l="${esc(lb(i))}" cx="${x(i)}" cy="${y(p[key])}" r="16"/>`).join("")}
   </svg>`;
 }
+/* Etiqueta tipo "globo" encima de un punto del gráfico */
+function chartBub(cx, cy, txt, W, R, L){
+  const w = Math.round(String(txt).length * 6.4 + 14), h = 19;
+  const bx = Math.min(Math.max(cx - w / 2, L - 4), W - R - w + 6), by = cy - h - 9;
+  return `<g class="bub"><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${w}" height="${h}" rx="9.5"/><text x="${(bx + w / 2).toFixed(1)}" y="${(by + 13).toFixed(1)}" text-anchor="middle">${esc(txt)}</text></g>`;
+}
+/* Mini gráfico para cada fila de la lista */
+function sparkSVG(pts){
+  const W = 58, H = 24, P = 3;
+  if (pts.length < 2) return `<svg class="ex-sp none" viewBox="0 0 ${W} ${H}"><path d="M${P},${H/2}H${W-P}"/></svg>`;
+  const v = pts.slice(-8).map(p => p.kg * 1000 + p.reps);
+  const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+  const x = i => P + i * (W - 2*P) / (v.length - 1), y = a => hi === lo ? H/2 : H - P - (a - lo) / r * (H - 2*P);
+  return `<svg class="ex-sp" viewBox="0 0 ${W} ${H}"><path d="${v.map((a,i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(a).toFixed(1)}`).join("")}"/><circle cx="${x(v.length-1).toFixed(1)}" cy="${y(v[v.length-1]).toFixed(1)}" r="2.6"/></svg>`;
+}
+const normTxt = t => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 /* Top set: primero cuentan los kilos; con los mismos kilos, las reps */
 function topDelta(cur, prev){
   if (!prev) return { cls:"same", txt:"Primera vez" };
@@ -1717,9 +1793,20 @@ function deltaInfo(cur, prev, unit){
 
 function renderHistory(){
   const names = allExercises();
-  if (!progEx || !names.includes(progEx)) progEx = names[0];
-  const pts = exSeries(progEx), key = progMetric === "top" ? "kg" : "vol";
-  const last = pts[pts.length-1], prev = pts[pts.length-2];
+  /* progEx: ejercicio abierto ("" = todos cerrados) */
+  if (progEx == null || (progEx && !names.includes(progEx))) progEx = names[0] || "";
+  /* Día de rutina: si el ejercicio se repite en varios días, se compara día contra el mismo día */
+  const dayName = (id, fb) => (CLIENTS[code].days.find(d => d.id === id) || {}).label || fb || "Día";
+  const allPts = progEx ? exSeries(progEx) : [];
+  const exDays = [...new Map(allPts.map(p => [p.day, dayName(p.day, p.dl)])).entries()];
+  let selDay = exDays.length > 1 ? (progDay[progEx] || (allPts[allPts.length-1] || {}).day) : "all";
+  if (selDay !== "all" && !exDays.some(d => d[0] === selDay)) selDay = "all";
+  const pts = selDay === "all" ? allPts : exSeries(progEx, selDay), key = progMetric === "top" ? "kg" : "vol";
+  progPts = pts;
+  const dayBar = exDays.length > 1
+    ? `<div class="dsel"><div class="dsel-t">Comparar por día de rutina</div><div class="dsel-c">${exDays.map(([id, nm]) => `<button class="dchip" data-day="${esc(id)}" aria-pressed="${selDay === id}">${esc(nm)}</button>`).join("")}<button class="dchip" data-day="all" aria-pressed="${selDay === "all"}">Todos</button></div></div>`
+    : exDays.length ? `<div class="dsel"><div class="dsel-t">Día de rutina: <b>${esc(exDays[0][1])}</b></div></div>` : "";
+  const last = pts[pts.length-1], prev = pts.length ? prevSameDay(pts, pts.length-1) : undefined;
 
   let card;
   if (!pts.length){
@@ -1732,18 +1819,18 @@ function renderHistory(){
       ? `${fmt(last.kg)} kg × ${last.reps}`
       : `${fmt(last.vol)} kg`;
     const rows = pts.slice().reverse().map((p,i,arr) => {
-      const before = arr[i+1], di = progMetric === "top" ? topDelta(p, before) : deltaInfo(p[key], before && before[key], "");
+      const before = prevSameDay(pts, pts.length - 1 - i), di = progMetric === "top" ? topDelta(p, before) : deltaInfo(p[key], before && before[key], "");
       const v = progMetric === "top" ? `${fmt(p.kg)}×${p.reps}${p.rpe != null ? ` · RPE ${esc(p.rpe)}` : p.rir != null ? ` @${esc(p.rir)}` : ""}` : `${fmt(p.vol)} kg`;
-      return `<div class="row"><span class="d">${esc(shortDate(p.ts))}</span><span class="v">${v}</span><span class="c ${di.cls}">${before ? di.txt.replace(/\s+$/,"") : "—"}</span></div>`;
+      return `<div class="row"><span class="d">${esc(shortDate(p.ts))}${selDay === "all" && exDays.length > 1 ? `<small class="dtag">${esc(dayName(p.day, p.dl))}</small>` : ""}</span><span class="v">${v}</span><span class="c ${di.cls}">${before ? di.txt.replace(/\s+$/,"") : "—"}</span></div>`;
     }).join("");
-    card = `<div class="card">
+    card = `<div class="card">${dayBar}
       <div class="metric">
         <button data-m="top" aria-pressed="${progMetric==="top"}">Top set</button>
         <button data-m="vol" aria-pressed="${progMetric==="vol"}">Volumen</button>
       </div>
       <div><div class="sub" style="margin:0 0 4px">${progMetric === "top" ? "Último top set" : "Volumen efectivo (sin aproximaciones)"}</div>
         <div class="big"><strong>${headline}</strong>${progMetric === "top" && (last.rir != null || last.rpe != null) ? `<span class="delta same">${[last.rir != null ? "RIR " + esc(last.rir) : "", last.rpe != null ? "RPE " + esc(last.rpe) : ""].filter(Boolean).join(" · ")}</span>` : ""}<span class="delta ${dl.cls}">${dl.txt}</span></div></div>
-      <div class="chart">${chartSVG(pts, ck)}</div><p class="chart-tip" id="chart-tip">${pts.length > 1 ? `Toca un punto para ver el dato${ck === "reps" ? " · el gráfico muestra las reps" : ""}` : ""}</p>
+      <div class="chart">${chartSVG(pts, ck, p => ck === "reps" ? `${p.reps} reps` : progMetric === "top" ? `${fmt(p.kg)} kg × ${p.reps}` : `${fmt(p.vol)} kg`)}</div><p class="chart-tip" id="chart-tip">${pts.length > 1 ? `Toca cualquier punto para ver ese día${ck === "reps" ? " · el gráfico muestra las reps" : ""}` : ""}</p>
       <div class="rows">${rows}</div>
     </div>`;
   }
@@ -1771,9 +1858,13 @@ function renderHistory(){
   app.innerHTML = headerHTML("") + `
   <section class="h-sec">
     <h2 class="h-title">Mi progreso</h2>
-    <p class="sub">Elige un ejercicio para ver cómo ha evolucionado.</p>
-    <div class="picker">${names.map(n => `<button class="pick" data-ex="${esc(n)}" aria-pressed="${n===progEx}">${esc(n)}</button>`).join("")}</div>
-    ${card}
+    <p class="sub">Busca o toca un ejercicio para ver cómo ha evolucionado.</p>
+    <div class="ex-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="ex-q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Buscar (ej. vuelos laterales)" value="${esc(progQ)}" aria-label="Buscar ejercicio"><button class="x" id="ex-x" aria-label="Borrar búsqueda"${progQ ? "" : " hidden"}>✕</button></div>
+    <div class="ex-list">${names.map(n => {
+      const ps = n === progEx ? allPts : exSeries(n), l = ps[ps.length-1], d = l ? topDelta(l, prevSameDay(ps, ps.length-1)) : null;
+      const info = !l ? "Sin registros todavía" : `${l.kg ? `${fmt(l.kg)} kg × ${l.reps}` : `${l.reps} reps`} · ${esc(shortDate(l.ts))}${ps.length > 1 && d.cls !== "same" ? ` · <i class="${d.cls}">${d.txt}</i>` : ""}`;
+      return `<div class="ex-it${n === progEx ? " open" : ""}" data-n="${esc(normTxt(n))}"><button class="ex-hd" data-ex="${esc(n)}" aria-expanded="${n === progEx}"><span class="ex-nm"><b>${esc(n)}</b><small>${info}</small></span>${sparkSVG(ps)}<span class="ex-ch" aria-hidden="true">›</span></button>${n === progEx ? card : ""}</div>`;
+    }).join("")}<p class="ex-none" id="ex-none" hidden>No hay ningún ejercicio con ese nombre en tu rutina.</p></div>
   </section>
   ${creaHistHTML()}
   <section class="h-sec">
@@ -1784,7 +1875,22 @@ function renderHistory(){
   </section>`;
 
   wireHeader();
-  app.querySelectorAll(".pick").forEach(b => b.onclick = () => { progEx = b.dataset.ex; renderHistory(); });
+  const exQ = document.getElementById("ex-q"), exX = document.getElementById("ex-x");
+  const filt = () => {
+    const q = normTxt(progQ.trim()); let any = false;
+    app.querySelectorAll(".ex-it").forEach(it => { const ok = !q || q.split(/\s+/).every(w => it.dataset.n.includes(w)); it.hidden = !ok; any = any || ok; });
+    document.getElementById("ex-none").hidden = any; exX.hidden = !progQ;
+  };
+  exQ.oninput = () => { progQ = exQ.value; filt(); };
+  exX.onclick = () => { progQ = ""; exQ.value = ""; filt(); exQ.focus(); };
+  filt();
+  app.querySelectorAll(".dchip").forEach(b => b.onclick = () => { progDay[progEx] = b.dataset.day; const y = window.scrollY; renderHistory(); window.scrollTo(0, y); });
+  app.querySelectorAll(".ex-hd").forEach(b => b.onclick = () => {
+    const top = b.getBoundingClientRect().top, n = b.dataset.ex;
+    progEx = progEx === n ? "" : n; renderHistory();
+    const nb = [...app.querySelectorAll(".ex-hd")].find(x => x.dataset.ex === n);
+    if (nb) window.scrollBy(0, nb.getBoundingClientRect().top - top);
+  });
   const cd = document.getElementById("crea-hist");
   if (cd){
     cd.addEventListener("toggle", () => { creaOpen = cd.open; });
@@ -1792,8 +1898,11 @@ function renderHistory(){
   }
   app.querySelectorAll(".metric button").forEach(b => b.onclick = () => { progMetric = b.dataset.m; renderHistory(); });
   app.querySelectorAll(".chart .hit").forEach(h => h.onclick = () => {
-    const ps = exSeries(progEx), p = ps[+h.dataset.i], tip = document.getElementById("chart-tip"); if (!p || !tip) return;
+    const ps = progPts, p = ps[+h.dataset.i], tip = document.getElementById("chart-tip"); if (!p || !tip) return;
     app.querySelectorAll(".chart .pt").forEach((c, i) => c.classList.toggle("sel", i === +h.dataset.i));
+    const hx = +h.dataset.x, hy = +h.dataset.y;
+    document.getElementById("c-sel").innerHTML = `<line class="guide" x1="${hx}" x2="${hx}" y1="${hy}" y2="148"/>`;
+    document.getElementById("c-bub").innerHTML = chartBub(hx, hy, h.dataset.l, 320, 14, 34);
     tip.innerHTML = `${esc(shortDate(p.ts))} · <b>${progMetric === "top" ? `${fmt(p.kg)} kg × ${p.reps}${p.rpe != null ? ` · RPE ${esc(p.rpe)}` : ""}` : `${fmt(p.vol)} kg`}</b>`;
   });
   app.querySelectorAll(".s-share").forEach(b => b.onclick = () => {
@@ -1814,7 +1923,6 @@ function renderHistory(){
       const y = window.scrollY; renderHistory(); window.scrollTo(0, y); toast("Sesión borrada");
     }
   }));
-  const sel = app.querySelector('.pick[aria-pressed="true"]'); if (sel){ const pk = sel.parentElement; pk.scrollLeft = sel.offsetLeft - pk.clientWidth/2 + sel.offsetWidth/2; }
 }
 
 /* ---------- Corregir una sesión ya terminada (desde Historial) ----------
