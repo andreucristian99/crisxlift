@@ -364,7 +364,7 @@ function nvSession(s, ses){
   (s.exercises || []).forEach(ex => {
     const now = topOf(ex); if (!now) return;
     const hist = []; earlier.forEach(o => (o.exercises || []).forEach(e => { if (e.name === ex.name){ const t = topOf(e); if (t) hist.push(t); } }));
-    const c = cmp(hist[0], now); if (!c) return;
+    const c = cmp(hist[0], now, assisted(ex.name)); if (!c) return;
     const it = { n: ex.name, txt: c.txt };
     (c.cls === "up" ? up : c.cls === "down" ? down : same).push(it);
     if (hist.length >= 2 && [hist[0], hist[1]].every(q => q.kg === now.kg && q.reps >= now.reps)) stuck.push(ex.name);
@@ -511,8 +511,11 @@ function topOf(ex){
   const reps = uni ? Math.max(parseInt(t.reps) || 0, parseInt(t.repsL) || 0) : (parseInt(t.reps) || 0);
   return { kg, reps, rpe: has(t.rpeL) ? `D ${has(t.rpe) ? t.rpe : "—"} · I ${t.rpeL}` : t.rpe, uni, txt: uni ? `D ${has(t.kg) ? fmt(num(t.kg)) : "—"}×${t.reps || "—"} · I ${has(t.kgL) ? fmt(num(t.kgL)) : "—"}×${t.repsL || "—"}` : kg ? `${fmt(kg)}×${reps}` : `${reps} reps` };
 }
-function cmp(a, b){
+/* Máquina asistida (ej. dominadas asistidas): los kg son ayuda → menos kg = progreso */
+const assisted = n => /asistid/i.test(n || "");
+function cmp(a, b, asist){
   if (!a || !b) return null;
+  if (b.kg !== a.kg && asist) return { cls: b.kg < a.kg ? "up" : "down", txt: `${b.kg > a.kg ? "+" : ""}${fmt(b.kg - a.kg)} kg ayuda` };
   if (b.kg !== a.kg) return { cls: b.kg > a.kg ? "up" : "down", txt: `${b.kg > a.kg ? "+" : ""}${fmt(b.kg - a.kg)} kg` };
   if (b.reps !== a.reps) return { cls: b.reps > a.reps ? "up" : "down", txt: `${b.reps > a.reps ? "+" : ""}${b.reps - a.reps} rep${Math.abs(b.reps - a.reps) === 1 ? "" : "s"}` };
   return { cls: "same", txt: "igual" };
@@ -535,7 +538,7 @@ function progressHTML(r){
   const names = Object.keys(by).sort((a,b) => by[b][by[b].length - 1].ts - by[a][by[a].length - 1].ts);
   if (!names.length) return `<div class="empty">Cuando haya top sets registrados, aquí verás cómo evolucionan.</div>`;
   return `<p class="note" style="margin:0 0 10px">Top set de cada ejercicio, sesión a sesión. Toca uno para ver el detalle.</p><div class="cl">${names.map(nm => {
-    const p = by[nm], last = p[p.length - 1], prev = p[p.length - 2], c = cmp(prev, last), tot = cmp(p[0], last);
+    const p = by[nm], last = p[p.length - 1], prev = p[p.length - 2], c = cmp(prev, last, assisted(nm)), tot = cmp(p[0], last, assisted(nm));
     const stuck = p.length >= 3 && p.slice(-3).every(q => q.kg === last.kg && q.reps <= p[p.length - 3].reps);
     return `<div class="pg"><button class="pg-h" data-n="${esc(nm)}">
         <span><b>${esc(nm)}</b>${stuck ? `<span class="tag r">sin cambios 3 sesiones</span>` : ""}<small>${p.length} ${p.length === 1 ? "sesión" : "sesiones"}${p.length > 1 && tot ? ` · desde el inicio <span class="${tot.cls}">${tot.txt}</span>` : ""}</small></span>
