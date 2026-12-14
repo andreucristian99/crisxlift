@@ -557,7 +557,7 @@ function openSession(r, s){
         c[v.type] = (c[v.type] || 0) + 1;
         const lab = TYPE[v.type] || v.type;
         const kg = uni ? `D ${has(v.kg) ? fmt(num(v.kg)) : "—"} / I ${has(v.kgL) ? fmt(num(v.kgL)) : "—"}` : has(v.kg) ? fmt(num(v.kg)) : "—";
-        const reps = uni ? `${v.reps || "—"} / ${v.repsL || "—"}` : (has(v.reps) ? esc(v.reps) : "—");
+        const reps = uni ? `${v.reps || "—"} / ${v.repsL || "—"}` : has(v.reps) ? esc(v.reps) : has(v.secs) ? `${esc(v.secs)} s` : "—";
         return `<tr class="${v.done ? "" : "no"}"><td><span class="tp t-${esc(v.type)}">${esc(lab)}</span></td><td>${kg}</td><td>${reps}</td><td>${has(v.rpeL) ? `D ${has(v.rpe) ? esc(v.rpe) : "—"} / I ${esc(v.rpeL)}` : has(v.rpe) ? esc(v.rpe) : "—"}</td><td>${v.tRir != null && v.tRir !== "" ? esc(v.tRir) : "—"}</td></tr>`;
       }).join("")}</tbody></table>${ex.note ? `<p class="note">📝 ${esc(ex.note)}</p>` : ""}</div>`; }).join("")}
     <p class="note" style="text-align:center">Las series en gris no se marcaron como hechas.</p>
