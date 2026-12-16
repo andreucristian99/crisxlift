@@ -958,7 +958,22 @@ function confirmRestart(p){
   del.onclick = () => { close(); clearDay(p.day); renderHome(); toast("Listo, ese entreno empieza de cero"); };
 }
 function saveHist(){ store.set("cx-hist-" + code, hist); trackDeleted(); queueSync(); }
-function render(){ view === "hist" ? renderHistory() : view === "train" ? renderSession() : renderHome(); savePos(); }
+/* Cliente desactivado por Cris (dejó de entrenar o de pagar): no puede ver la rutina hasta que se le reactive */
+function renderPaused(){
+  app.innerHTML = `<section class="login">
+    <div>
+      <div class="brand">Crisx<span>lift</span></div>
+      <p class="brand-sub">Hola${CLIENTS[code] && CLIENTS[code].name ? ", " + esc(CLIENTS[code].name) : ""} 👋</p>
+    </div>
+    <div class="code-box">
+      <p style="margin:0;font-size:17px;line-height:1.4">Tu acceso a la app está <b>pausado</b>.</p>
+      <p style="margin:0;color:var(--muted);line-height:1.4">Escríbele a Cris para volver a activarlo. Tus entrenos y tu progreso siguen guardados.</p>
+      <button class="btn" id="out" type="button">Salir</button>
+    </div>
+  </section>`;
+  document.getElementById("out").onclick = logout;
+}
+function render(){ if (code && CLIENTS[code] && CLIENTS[code].off) return renderPaused(); view === "hist" ? renderHistory() : view === "train" ? renderSession() : renderHome(); savePos(); }
 
 /* ---------- Historial: utilidades ---------- */
 const parsePrev = p => { const t = String(p).replace(",", "."), m = t.match(/([\d.]+)\s*×\s*(\d+)/); if (m) return {kg:+m[1], reps:+m[2]};

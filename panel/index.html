@@ -180,6 +180,11 @@ h1,h2,h3{margin:0}
 .nv-n{font-size:13.5px;line-height:1.35;background:var(--surface-2);border-radius:10px;padding:7px 9px;color:var(--fg)}
 .nv-n b{color:var(--accent)}
 /* Notas de los atletas: se quedan hasta que las marques como leídas */
+.off-t{margin-top:22px;color:var(--muted)}
+.off-b{background:var(--surface);border-left:3px solid var(--muted);border-radius:12px;padding:10px 12px;font-size:13.5px;color:#c9c9ce;margin:4px 0 10px}
+.offs{margin-top:16px}
+.offs summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:8px 0}
+.offs .ci{opacity:.6}
 .nt{display:flex;flex-direction:column;gap:6px;background:rgba(255,138,61,.08);border:1.5px solid var(--accent);border-radius:16px;padding:12px 14px;text-align:left}
 .nt-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
 .nt-ex{font-size:13px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.02em}
@@ -311,6 +316,10 @@ function sesStats(s){
   return { all, done, vol };
 }
 /* Resumen de cada cliente */
+/* Clientes desactivados: en su rutina va off:true (la app le enseña "acceso pausado") y la marca al inicio
+   del bloque, que es lo que el panel recibe de la hoja para saber quién está desactivado */
+const OFF_MARK = "⏸ Desactivado · ";
+const isOff = c => String(c.block || "").startsWith(OFF_MARK);
 function clientRows(){
   const mon = new Date(); mon.setHours(0,0,0,0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
   return data.clients.map(c => {
@@ -318,7 +327,7 @@ function clientRows(){
     const last = ses[0], since = last ? daysAgo(last.ts) : null;
     const wk = new Set(ses.filter(s => s.ts >= mon.getTime()).map(s => dayKey(s.ts))).size;
     const st = since === null ? "n" : since <= 3 ? "g" : since <= 6 ? "a" : "r";
-    return { ...c, ses, last, since, wk, st };
+    return { ...c, ses, last, since, wk, st, off: isOff(c) };
   });
 }
 
@@ -483,7 +492,7 @@ function render(){
   if (sel) return renderClient();
   const head = topHTML();
   if (!data){ app.innerHTML = head + `<div class="load">Cargando clientes…</div>`; wireTop(); paintUpd(); return; }
-  const rows = clientRows();
+  const allRows = clientRows(), rows = allRows.filter(r => !r.off), offs = allRows.filter(r => r.off);
   const n = { g: rows.filter(r => r.wk > 0).length, r: rows.filter(r => r.st === "r").length, n: rows.filter(r => r.st === "n").length };
   const order = { r: 0, n: 1, a: 2, g: 3 };
   const list = rows.filter(r => filter === "all" || (filter === "wk" ? r.wk > 0 : r.st === filter))
@@ -502,7 +511,9 @@ function render(){
       <span class="dot ${r.st}"></span>
       <span><span class="ci-n">${esc(r.name)}</span><span class="ci-code">${esc(r.code)}</span><br><span class="ci-m">${r.last ? `${esc(r.last.dayLabel || "")} · ${agoTxt(r.since)}` : "Aún no ha registrado ningún entreno"}</span></span>
       <span class="ci-r"><span class="wkb" aria-label="${r.wk} de ${r.days} esta semana">${Array.from({ length: Math.max(r.days, r.wk) }, (_, i) => `<i class="${i < r.wk ? "on" : ""}"></i>`).join("")}</span><small>${r.wk}/${r.days} semana</small></span>
-    </button>`).join("") || `<div class="empty">Nadie en este grupo 🙌</div>`}</div>`;
+    </button>`).join("") || `<div class="empty">Nadie en este grupo 🙌</div>`}</div>
+    ${offs.length ? `<details class="offs"><summary>⏸ Desactivados (${offs.length})</summary><div class="cl">${offs.map(r => `<button class="ci" data-c="${esc(r.code)}" data-q="${esc(norm(r.name + " " + r.code))}">
+      <span class="dot n"></span><span><span class="ci-n">${esc(r.name)}</span><span class="ci-code">${esc(r.code)}</span><br><span class="ci-m">Acceso pausado${r.last ? ` · último entreno ${agoTxt(r.since)}` : ""}</span></span></button>`).join("")}</div></details>` : ""}`;
   wireTop(); paintUpd(); wireNotes();
   app.querySelectorAll(".sum button").forEach(b => b.onclick = () => { filter = filter === b.dataset.f ? "all" : b.dataset.f; render(); });
   const all = document.getElementById("all"); if (all) all.onclick = () => { filter = "all"; render(); };
@@ -554,6 +565,7 @@ function renderClient(){
   const tot = r.ses.length, d28 = r.ses.filter(s => daysAgo(s.ts) < 28).length;
   app.innerHTML = `<header class="top"><button class="back" id="bk">‹ Clientes · ${esc(APPS.find(a => a.id === appId).label)}</button></header>
     <div class="ch"><h2>${esc(r.name)}</h2><p>Código ${esc(r.code)} · ${esc(blockTxt(r.block))} · ${r.days} días de rutina</p></div>
+    ${r.off ? `<div class="off-b">⏸ <b>Desactivado</b> · al abrir la app le sale que su acceso está pausado y que te escriba</div>` : ""}
     <div class="stats">
       <div class="st"><small>Esta semana</small><b>${r.wk}/${r.days}</b></div>
       <div class="st"><small>Últimas 4 semanas</small><b>${d28}</b></div>
@@ -564,7 +576,9 @@ function renderClient(){
       <button role="tab" data-t="prog" aria-selected="${ctab === "prog"}">Progreso</button>
       <button role="tab" data-t="rut" aria-selected="${ctab === "rut"}">Rutina</button>
     </div>
-    <div id="body"></div>`;
+    <div id="body"></div>
+    <button class="ghost off-t" id="offb">${r.off ? "▶ Reactivar cliente" : "⏸ Desactivar cliente"}</button>`;
+  document.getElementById("offb").onclick = () => askOff(r);
   document.getElementById("bk").onclick = () => { sel = null; render(); window.scrollTo(0,0); };
   app.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { ctab = b.dataset.t; renderClient(); });
   const body = document.getElementById("body");
@@ -779,6 +793,35 @@ async function routineTab(r, body){
     <div class="cl">${c.days.map(d => `<div class="pg"><b>${esc(d.label)}</b>
       <ol class="ov">${d.exercises.map(ex => `<li><span>${esc(ex.name)}${ex.alt ? `<small> · B: ${esc(ex.alt.name)}</small>` : ""}</span><small>${esc(setsTxt(ex))}</small></li>`).join("")}</ol></div>`).join("")}</div>`;
   $("edit").onclick = () => { ed = { code: r.code, app: appId, name: res.name, client: clone(c), ver: res.ver, dirty: false, fp0: prevFp(c) }; render(); window.scrollTo(0,0); };
+}
+
+/* ---------- Desactivar / reactivar cliente ---------- */
+function askOff(r){
+  const off = !r.off;
+  const sh = sheet(`<div class="sh-h"><div><h3>${off ? "Desactivar" : "Reactivar"} a ${esc(r.name)}</h3><p>Código ${esc(r.code)}</p></div><button class="icon-b" data-x>Cerrar</button></div>
+    <p class="note" style="color:var(--fg);font-size:15px;line-height:1.45">${off
+      ? "Al abrir la app le saldrá que su acceso está <b>pausado</b> y que te escriba. No verá la rutina ni podrá entrenar con la app. Su rutina, sus entrenos y su progreso se quedan guardados."
+      : "Vuelve a ver su rutina y a entrenar con la app al abrirla, con todo su historial como estaba."}</p>
+    <p class="note">Si en ese momento está a mitad de un entreno, le cambia la próxima vez que abra la app.</p>
+    <button class="btn" id="offS" style="margin-top:12px">${off ? "⏸ Sí, desactivar" : "▶ Sí, reactivar"}</button>`);
+  sh.querySelector("[data-x]").onclick = sh.close;
+  sh.querySelector("#offS").onclick = async () => {
+    const b = sh.querySelector("#offS"); b.disabled = true; b.textContent = "Guardando…";
+    let res = null;
+    try {
+      const rt = await getRoutine(r.code, true);
+      if (rt){
+        const c = clone(rt.client), base = String(c.block || "").replace(OFF_MARK, "");
+        if (off){ c.off = true; c.block = OFF_MARK + base; } else { delete c.off; c.block = base; }
+        res = await api({ action: "panelSave", key, app: appId, code: r.code, ver: rt.ver, name: rt.name, client: c });
+      }
+    } catch(e){}
+    if (!res || !res.ok){ b.disabled = false; b.textContent = off ? "⏸ Sí, desactivar" : "▶ Sí, reactivar"; toast(res && res.msg ? "No se pudo guardar: " + res.msg : "No se pudo guardar. Prueba otra vez."); return; }
+    delete routCache[r.code];
+    const cl = data.clients.find(x => x.code === r.code); if (cl) cl.block = off ? OFF_MARK + String(cl.block || "").replace(OFF_MARK, "") : String(cl.block || "").replace(OFF_MARK, "");
+    setData(data); sh.close(); toast(off ? `${r.name} desactivado` : `${r.name} reactivado ✓`);
+    if (off){ sel = null; } render(); window.scrollTo(0,0); load(true);
+  };
 }
 
 /* ---------- Cliente nuevo ---------- */
@@ -1082,7 +1125,7 @@ function sinceLabel(iso){
   return `Rutina desde el ${d.getDate()} de ${d.toLocaleDateString("es-ES", { month: "long" })}${y}`;
 }
 /* Rutinas de antes del cambio (sin fecha): se muestran "desde el 30 de noviembre" */
-const blockTxt = b => /^Rutina desde/.test(b || "") ? b : "Rutina desde el 30 de noviembre";
+const blockTxt = b => { b = String(b || "").replace(OFF_MARK, ""); return /^Rutina desde/.test(b) ? b : "Rutina desde el 30 de noviembre"; };
 /* ---------- Guardar ---------- */
 async function saveEd(){
   const b = $("eds"), name = ed.name.trim(), c = clone(ed.client);
@@ -1091,7 +1134,7 @@ async function saveEd(){
   if (emptyDay){ toast(`«${emptyDay.label}» no tiene ejercicios`); return; }
   c.name = name;
   /* La fecha de la rutina se pone sola: el día que se guarda el cambio */
-  c.since = todayISO(); c.block = sinceLabel(c.since);
+  c.since = todayISO(); c.block = (c.off ? OFF_MARK : "") + sinceLabel(c.since);
   c.days.forEach(d => d.exercises.forEach(ex => { if (ex._t){ syncAlts(ex); delete ex._t; } }));
   /* "Última vez" cargada desde el panel: el cliente la ve como «Entreno anterior» al volver a abrir la app */
   if (prevFp(c) !== ed.fp0){
