@@ -1424,7 +1424,7 @@ const recOf = ex => ex && (ex.rec === "top" || ex.rec === "topbo") ? ex.rec : ""
 const recChip = ex => { const r = recOf(ex); return r ? `<div class="rec ${r}">🎥 ${r === "top" ? "Grábate el top set" : "Grábate el top set y el back-off"}</div>` : ""; };
 const recSet = (ex, s, o) => { const r = recOf(ex); return !!r && !(o && o.extra) && (s.type === "top" || (r === "topbo" && s.type === "bo")); };
 function exCard(day, ex, ei){
-  return `<article data-fk="${day.id}-fold-${ei}" class="ex${exFolded(day, ex, ei) && log[day.id + "-fold-" + ei] ? " fold" : ""}${recOf(ex) ? " rec-" + recOf(ex) : ""}">
+  return `<article data-fk="${day.id}-fold-${ei}" class="ex${recOf(ex) ? " rec-" + recOf(ex) : ""}">
     <div class="ex-head">
       <div><div class="ex-idx">${String(ei+1).padStart(2,"0")}</div><div class="ex-name">${esc(ex.name)}</div>${recChip(ex)}${ex.meta ? `<div class="ex-meta">${esc(ex.meta)}</div>` : ""}${setupBlock(day, ex, ei)}</div>
       ${hasInfo(ex) ? `<button class="see" aria-expanded="false" aria-controls="cue-${day.id}-${ei}">Ver ejercicio</button>` : ""}
@@ -1438,7 +1438,6 @@ function exCard(day, ex, ei){
     <button class="add-aprox" data-ei="${ei}">+ Aproximación</button>
     ${(sets => sets.map(o => setRow(day,ex,ei,o, o.extra && o.xi === sets.filter(x => x.extra).length - 1)).join(""))(setsOf(day,ex,ei))}
     ${noteHTML(day, ei)}
-    <button class="fold-ok"${exFolded(day, ex, ei) ? "" : " hidden"}>✓ OKAY · cerrar ejercicio</button>
   </article>`;
 }
 
