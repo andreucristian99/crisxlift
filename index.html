@@ -673,18 +673,29 @@ function loadCached(c){ const cl = store.get(P + "-client-" + c); if (cl && cl.d
 function cacheClient(c, cl){ CLIENTS[c] = cl; store.set(P + "-client-" + c, cl); }
 /* Junta la copia de la hoja con lo que ya hay en el móvil, sin borrar nada del móvil */
 function mergeBackup(c, b){
-  if (!b) return;
+  if (!b) return 0;
   let h = store.get(P + "-hist-" + c);
   if (!Array.isArray(h)){ h = seedHistory(c); store.set(P + "-seedver-" + c, CLIENTS[c].seedVer || 0); }
   const have = new Set(h.map(sid)), dels = new Set(store.get(P + "-deleted-" + c) || []);
   const synced = new Set(store.get(P + "-synced-" + c) || []);
-  (b.sessions || []).forEach(e => { const id = sid(e); synced.add(id); if (!have.has(id) && !dels.has(id)) h.push(e); });
+  /* Si Cristian corrigió en la hoja un entreno ya subido (ej. una serie de más que el cliente apuntó en una nota),
+     la versión de la hoja reemplaza a la del móvil. Si el cliente tiene cambios sin subir en ese entreno, manda el móvil. */
+  const fp = e => JSON.stringify((e.exercises || []).map(x => [x.name, (x.sets || []).map(v => [v.type, v.kg, v.reps, v.kgL, v.repsL, !!v.done])]));
+  let fixed = 0;
+  (b.sessions || []).forEach(e => {
+    const id = sid(e), wasSynced = synced.has(id); synced.add(id);
+    if (!have.has(id)){ if (!dels.has(id)) h.push(e); return; }
+    if (!wasSynced) return;
+    const i = h.findIndex(x => sid(x) === id);
+    if (i >= 0 && fp(h[i]) !== fp(e)){ h[i] = e; fixed++; }
+  });
   h.sort((a,b) => a.ts - b.ts);
   store.set(P + "-hist-" + c, h); store.set(P + "-synced-" + c, [...synced]);
   const k = b.keys || {};
   if (k.crea) store.set(P + "-crea-" + c, Object.assign({}, k.crea, store.get(P + "-crea-" + c) || {}));
   if (k.setup) store.set(P + "-setup-" + c, Object.assign({}, k.setup, store.get(P + "-setup-" + c) || {}));
   if (typeof k.mail === "string" && store.get(P + "-mail-" + c) == null) store.set(P + "-mail-" + c, k.mail);
+  return fixed;
 }
 /* Pide la rutina a la hoja. true = existe, false = ese código no existe; lanza error si no hay conexión */
 async function fetchClient(c, withBackup){
@@ -705,8 +716,8 @@ async function refreshClient(c){
     if (!r || !r.ok || !r.client) return;
     store.set(P + "-mailon", !!r.mailOn);
     const n0 = (store.get(P + "-hist-" + c) || []).length;
-    mergeBackup(c, r.backup);
-    const gotBack = (store.get(P + "-hist-" + c) || []).length > n0;
+    const fixed = mergeBackup(c, r.backup);
+    const gotBack = (store.get(P + "-hist-" + c) || []).length > n0 || fixed > 0;
     const changed = JSON.stringify(r.client) !== before;
     if (!changed && !gotBack) return;
     if (changed) store.set(P + "-client-" + c, r.client);
