@@ -1004,8 +1004,8 @@ const rpeTxt = v => hasVal(v.rpeL) ? `D ${hasVal(v.rpe) ? v.rpe : "—"} · I ${
 const rpeOf = (v, tr) => { if (!hasVal(v.rpeL)) return v.rpe; if (!hasVal(v.rpe)) return v.rpeL;
   if (tr == null) return Math.max(+v.rpe, +v.rpeL);
   const t = 10 - (tr === "+2" ? 3 : +tr); return Math.abs(+v.rpeL - t) > Math.abs(+v.rpe - t) ? v.rpeL : v.rpe; };
-/* Abdominales a peso corporal: crunch sin "máquina" en el nombre, con ruedita o en paralelas → solo reps, sin kilos */
-const repsOnly = ex => !!ex && ((/crunch/i.test(ex.name || "") && !/m[aá]quina/i.test(ex.name || "")) || /ruedita|paralelas/i.test(ex.name || ""));
+/* Abdominales a peso corporal: crunch sin "máquina" ni "polea" en el nombre, con ruedita o en paralelas → solo reps, sin kilos */
+const repsOnly = ex => !!ex && ((/crunch/i.test(ex.name || "") && !/m[aá]quina|polea/i.test(ex.name || "")) || /ruedita|paralelas/i.test(ex.name || ""));
 /* Máquina asistida (ej. dominadas asistidas): los kg son la ayuda de la máquina → menos kg = más difícil = progreso */
 const assisted = ex => /asistid/i.test(typeof ex === "string" ? ex : (ex && ex.name) || "");
 /* Etiqueta del campo de kilos: ayuda en las asistidas, lastre en dominadas/fondos a peso corporal */
