@@ -179,6 +179,18 @@ h1,h2,h3{margin:0}
 .nv-w.s{color:var(--muted)}
 .nv-n{font-size:13.5px;line-height:1.35;background:var(--surface-2);border-radius:10px;padding:7px 9px;color:var(--fg)}
 .nv-n b{color:var(--accent)}
+/* Notas de los atletas: se quedan hasta que las marques como leídas */
+.nt{display:flex;flex-direction:column;gap:6px;background:rgba(255,138,61,.08);border:1.5px solid var(--accent);border-radius:16px;padding:12px 14px;text-align:left}
+.nt-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
+.nt-ex{font-size:13px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.02em}
+.nt-tx{font-size:16px;line-height:1.35;color:var(--fg)}
+.nt-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.nt-b button{border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:700;border:1px solid var(--line);background:none;color:var(--fg)}
+.nt-b .pa{background:var(--accent);border-color:var(--accent);color:#1a1205}
+.nt-ok{font-size:13px;color:var(--ok)}
+.nt-c{background:var(--accent);color:#1a1205;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}
+.pa-row{display:flex;gap:10px;margin:10px 0}
+.pa-row label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
 .nv-c{display:inline-block;background:var(--accent);color:#1a1205;border-radius:99px;padding:0 7px;margin-left:4px;letter-spacing:0}
 .nv-0{font-size:13px;color:var(--muted);text-align:center;padding:2px 0 8px}
 /* Cobros */
@@ -394,6 +406,75 @@ function nvHTML(rows){
     </button>`; }).join("")}</div>`;
 }
 
+/* ---------- Notas de los atletas ----------
+   Cada nota que el cliente escribe en un ejercicio (últimos 7 días) sale arriba, destacada, hasta que la marques como leída.
+   Si la nota trae una serie ("última serie 40kgx8", "peso corporal x 10"), un botón la pasa al historial
+   del cliente como una serie más (le aparece también en su móvil al volver a abrir la app). */
+const noteKey = (s, ex) => `${sesKey(s)}|${ex.name}`;
+const notesRead = () => new Set(store.get("cp-notes-" + appId) || []);
+function markNoteRead(k){ const r = notesRead(); r.add(k); store.set("cp-notes-" + appId, [...r].slice(-3000)); }
+/* Saca la última serie escrita en la nota: "40kgx8", "12.5 kg x 10", "peso corporal x 10" */
+function noteSet(t){
+  t = String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const re = /(\d+(?:[.,]\d+)?)\s*kg\s*[x×*]\s*(\d+)(?!\s*[x×*]\s*\d)|peso corporal\s*[x×*]\s*(\d+)/g, all = [];
+  let m;
+  while ((m = re.exec(t))) all.push({ i: m.index, v: m[3] ? { kg: "0", reps: m[3] } : { kg: m[1].replace(",", "."), reps: m[2] } });
+  if (!all.length) return null;
+  /* Si dice "última serie …", manda esa; si no, la última que aparezca */
+  const u = all.find(x => /ultim/.test(t.slice(Math.max(0, x.i - 25), x.i)));
+  return (u || all[all.length - 1]).v;
+}
+const effOf = ex => (ex.sets || []).filter(v => v.type !== "aprox");
+/* ¿Esa serie ya está cargada como la última del ejercicio? */
+function noteLoaded(ex, ns){ const l = effOf(ex).slice(-1)[0]; return !!l && num(l.kg) === num(ns.kg) && String(parseInt(l.reps)) === String(parseInt(ns.reps)); }
+function notesHTML(rows){
+  const read = notesRead(), lim = Date.now() - 7 * 864e5, items = [];
+  rows.forEach(r => r.ses.forEach(s => { if (s.ts < lim) return;
+    (s.exercises || []).forEach(ex => { if (has(ex.note) && !read.has(noteKey(s, ex))) items.push({ r, s, ex }); }); }));
+  items.sort((a, b) => b.s.ts - a.s.ts); ntItems = items;
+  if (!items.length) return "";
+  return `<div class="blk" style="margin-top:4px">📝 Notas de tus atletas <span class="nt-c">${items.length}</span></div><div class="cl" style="margin-bottom:6px">${items.map(({ r, s, ex }, i) => {
+    const ns = noteSet(ex.note), done = ns && noteLoaded(ex, ns);
+    return `<div class="nt">
+      <span class="nt-h"><span><b>${esc(r.name)}</b> · ${esc(s.dayLabel || "")}</span><span class="nv-t">${agoTxt(daysAgo(s.ts))}</span></span>
+      <span class="nt-ex">${esc(ex.name)}</span>
+      <span class="nt-tx">“${esc(ex.note)}”</span>
+      ${done ? `<span class="nt-ok">✓ Esa serie ya está en su historial</span>` : ""}
+      <span class="nt-b">${ns && !done ? `<button class="pa" data-pa="${i}">➕ Pasar al historial · ${fmt(num(ns.kg))} kg × ${esc(ns.reps)}</button>` : ""}<button data-rd="${i}">✓ Leída</button></span>
+    </div>`; }).join("")}</div>`;
+}
+let ntItems = [];
+function wireNotes(){
+  app.querySelectorAll("[data-rd]").forEach(b => b.onclick = () => { const it = ntItems[+b.dataset.rd]; if (!it) return; markNoteRead(noteKey(it.s, it.ex)); render(); });
+  app.querySelectorAll("[data-pa]").forEach(b => b.onclick = () => { const it = ntItems[+b.dataset.pa]; if (it) passNote(it); });
+}
+function passNote({ r, s, ex }){
+  const ns = noteSet(ex.note) || { kg: "", reps: "" }, eff = effOf(ex), last = eff[eff.length - 1] || {}, uni = last.kgL !== undefined;
+  const sh = sheet(`<div class="sh-h"><div><h3>Pasar al historial</h3><p>${esc(r.name)} · ${esc(s.dayLabel || "")} · ${esc(dShort(s.ts))}</p></div><button class="icon-b" data-x>Cerrar</button></div>
+    <p class="note" style="color:var(--fg);font-size:15px"><b>${esc(ex.name)}</b></p>
+    <p class="note">“${esc(ex.note)}”</p>
+    <p class="note">Se añade como <b>serie ${eff.length + 1}</b>${uni ? ", igual en los dos lados" : ""}. Revisa los números antes de guardar:</p>
+    <div class="pa-row"><label>Kg<input id="paK" class="inp" inputmode="decimal" value="${esc(ns.kg)}"></label><label>Reps<input id="paR" class="inp" inputmode="numeric" value="${esc(ns.reps)}"></label></div>
+    <button class="btn" id="paS">Guardar en su historial</button>`);
+  sh.querySelector("[data-x]").onclick = sh.close;
+  sh.querySelector("#paS").onclick = async () => {
+    const kg = sh.querySelector("#paK").value.trim().replace(",", "."), reps = sh.querySelector("#paR").value.trim();
+    if (!has(kg) || !/^\d+$/.test(reps)){ toast("Pon los kilos y las reps"); return; }
+    const b = sh.querySelector("#paS"); b.disabled = true; b.textContent = "Guardando…";
+    const c = JSON.parse(JSON.stringify(s)); delete c.code;
+    const cx = (c.exercises || []).find(x => x.name === ex.name);
+    const n = { type: ["bo", "bo2"].includes(last.type) ? "bo2" : "bo" };
+    if (last.target) n.target = last.target;
+    Object.assign(n, { kg, reps }, uni ? { kgL: kg, repsL: reps, rpeL: null } : {}, { rpe: null, rir: null, tRir: last.tRir ?? null, done: true });
+    cx.sets.push(n); c.edited = Date.now();
+    let res = null;
+    try { res = await api({ action: "save", app: appId, code: s.code, sessions: [c], deleted: [] }); } catch(e){}
+    if (!res || !res.ok){ b.disabled = false; b.textContent = "Guardar en su historial"; toast("No se pudo guardar. Prueba otra vez."); return; }
+    Object.assign(s, c, { code: s.code }); setData(data);
+    markNoteRead(noteKey(s, ex)); sh.close(); toast("Serie añadida ✓ · le sale en su móvil al reabrir la app"); render();
+  };
+}
+
 /* ---------- Pantalla principal: actividad ---------- */
 function render(){
   if (!key) return renderLogin();
@@ -408,7 +489,7 @@ function render(){
   const list = rows.filter(r => filter === "all" || (filter === "wk" ? r.wk > 0 : r.st === filter))
     .sort((a,b) => order[a.st] - order[b.st] || (b.since ?? 0) - (a.since ?? 0) || a.name.localeCompare(b.name));
   const chip = (f, cls, val, txt) => `<button class="${cls}" data-f="${f}" aria-pressed="${filter === f}"><b>${val}</b><small>${txt}</small></button>`;
-  app.innerHTML = head + nvHTML(rows) + `
+  app.innerHTML = head + notesHTML(rows) + nvHTML(rows) + `
     <div class="sum">
       ${chip("wk", "g", `${n.g}/${rows.length}`, "entrenaron esta semana")}
       ${chip("r", "r", n.r, "7+ días sin entrenar")}
@@ -422,7 +503,7 @@ function render(){
       <span><span class="ci-n">${esc(r.name)}</span><span class="ci-code">${esc(r.code)}</span><br><span class="ci-m">${r.last ? `${esc(r.last.dayLabel || "")} · ${agoTxt(r.since)}` : "Aún no ha registrado ningún entreno"}</span></span>
       <span class="ci-r"><span class="wkb" aria-label="${r.wk} de ${r.days} esta semana">${Array.from({ length: Math.max(r.days, r.wk) }, (_, i) => `<i class="${i < r.wk ? "on" : ""}"></i>`).join("")}</span><small>${r.wk}/${r.days} semana</small></span>
     </button>`).join("") || `<div class="empty">Nadie en este grupo 🙌</div>`}</div>`;
-  wireTop(); paintUpd();
+  wireTop(); paintUpd(); wireNotes();
   app.querySelectorAll(".sum button").forEach(b => b.onclick = () => { filter = filter === b.dataset.f ? "all" : b.dataset.f; render(); });
   const all = document.getElementById("all"); if (all) all.onclick = () => { filter = "all"; render(); };
   document.getElementById("nuevo").onclick = () => newClientForm();
