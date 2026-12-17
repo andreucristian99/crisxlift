@@ -79,6 +79,7 @@ button{cursor:pointer}
 .ex-idx{font-family:var(--display);font-weight:900;font-size:15px;color:var(--accent);letter-spacing:.06em}
 .ex-name{font-family:var(--display);font-weight:800;font-size:25px;line-height:1.05;text-transform:uppercase;text-wrap:balance}
 .ex-meta{font-size:13px;color:var(--muted)}
+.tip{margin-top:7px;display:flex;gap:7px;align-items:flex-start;background:rgba(255,138,61,.13);border-left:3px solid var(--accent);border-radius:6px;padding:6px 9px;font-size:13px;line-height:1.3;font-weight:600;color:#ffcfae}.tip i{font-style:normal;flex:0 0 auto}
 .see{flex:0 0 auto;background:var(--surface-2);border:0;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600}
 .cues{background:var(--bg);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
 .cues .vid{aspect-ratio:16/9;max-width:100%;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;font-size:13px;margin-bottom:6px}
@@ -1263,6 +1264,22 @@ const MUSC_RULES = [
   [/dorian|remo unilateral|traccion.*unilateral/, "remo_uni"], [/remo/, "remo"]
 ];
 const muscNorm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+/* ---------- Notas de Cristian por ejercicio (recuadro naranja bajo el nombre) ----------
+   [qué ejercicios (por nombre), frase, ejercicios que NO la llevan] */
+const TIP_RULES = [
+  [/peso muerto/, "Peso total = barra + discos", /mancuerna/],
+  [/mancuerna/, "Peso de una sola mancuerna", null],
+  [/prensa/, "Peso total = suma de los discos de ambos lados (sin contar la máquina)", /horizontal|placas/],
+  [/hack/, "Peso = discos de un solo lado (sin contar la máquina)", null]
+];
+function tipsOf(ex){
+  if (!ex || ex.check) return [];
+  const n = muscNorm(ex.name), who = muscNorm((typeof CLIENTS !== "undefined" && CLIENTS[code] && CLIENTS[code].name) || "");
+  return TIP_RULES.filter(([re, , no]) => re.test(n) && !(no && no.test(n)))
+    .map(r => r[1])
+    .filter(t => !(t === "Peso de una sola mancuerna" && /bulgara/.test(n) && /letizia/.test(who)));
+}
+const tipsHtml = ex => tipsOf(ex).map(t => `<div class="tip"><i aria-hidden="true">📌</i><span>${esc(t)}</span></div>`).join("");
 function musclesOf(ex){
   if (!ex || ex.check) return null;
   if (ex.musc) return ex.musc;            /* por si Cris quiere uno a mano en la rutina: {p, s, t} */
@@ -1441,7 +1458,7 @@ const recSet = (ex, s, o) => { const r = recOf(ex); return !!r && !(o && o.extra
 function exCard(day, ex, ei){
   return `<article data-fk="${day.id}-fold-${ei}" class="ex${recOf(ex) ? " rec-" + recOf(ex) : ""}">
     <div class="ex-head">
-      <div><div class="ex-idx">${String(ei+1).padStart(2,"0")}</div><div class="ex-name">${esc(ex.name)}</div>${recChip(ex)}${ex.meta ? `<div class="ex-meta">${esc(ex.meta)}</div>` : ""}${setupBlock(day, ex, ei)}</div>
+      <div><div class="ex-idx">${String(ei+1).padStart(2,"0")}</div><div class="ex-name">${esc(ex.name)}</div>${recChip(ex)}${ex.meta ? `<div class="ex-meta">${esc(ex.meta)}</div>` : ""}${tipsHtml(ex)}${setupBlock(day, ex, ei)}</div>
       ${hasInfo(ex) ? `<button class="see" aria-expanded="false" aria-controls="cue-${day.id}-${ei}">Ver ejercicio</button>` : ""}
     </div>
     <div class="fold-sum">${exFolded(day, ex, ei) ? foldLine(setsOf(day, ex, ei).filter(o => o.s.type !== "aprox").length, !!ex.check) : ""}</div>
