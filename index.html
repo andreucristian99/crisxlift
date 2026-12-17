@@ -1274,10 +1274,9 @@ const TIP_RULES = [
 ];
 function tipsOf(ex){
   if (!ex || ex.check) return [];
-  const n = muscNorm(ex.name), who = muscNorm((typeof CLIENTS !== "undefined" && CLIENTS[code] && CLIENTS[code].name) || "");
+  const n = muscNorm(ex.name);
   return TIP_RULES.filter(([re, , no]) => re.test(n) && !(no && no.test(n)))
-    .map(r => r[1])
-    .filter(t => !(t === "Peso de una sola mancuerna" && /bulgara/.test(n) && /letizia/.test(who)));
+    .map(r => r[1]);
 }
 const tipsHtml = ex => tipsOf(ex).map(t => `<div class="tip"><i aria-hidden="true">📌</i><span>${esc(t)}</span></div>`).join("");
 function musclesOf(ex){
