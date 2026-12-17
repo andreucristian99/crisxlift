@@ -1270,7 +1270,7 @@ const TIP_RULES = [
   [/peso muerto/, "Peso total = barra + discos", /mancuerna/],
   [/mancuerna/, "Peso de una sola mancuerna", null],
   [/prensa/, "Peso total = suma de los discos de ambos lados (sin contar la máquina)", /horizontal|placas/],
-  [/hack/, "Peso = discos de un solo lado (sin contar la máquina)", null]
+  [/hack/, "Peso total = suma de los discos de ambos lados (sin contar la máquina)", null]
 ];
 function tipsOf(ex){
   if (!ex || ex.check) return [];
