@@ -588,18 +588,19 @@ input,textarea{caret-color:var(--accent)}
 .next.hero{border:1.5px solid rgba(255,138,61,.45);background:linear-gradient(160deg,var(--surface-2),var(--surface))}
 .hero-k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:800}
 .next.hero .n-day{font-size:30px}
-/* ¿Qué toca hoy? — muñecos de frente y espalda */
-.qt-card{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:14px;padding:12px 10px 12px 14px;background:radial-gradient(120% 140% at 100% 100%,rgba(255,138,61,.22),rgba(255,138,61,0) 60%),rgba(0,0,0,.25)}
-.qt-txt{min-width:0}
-.next.hero .qt-card .n-day{font-size:25px}
-.qt-pair{display:flex;gap:2px;flex:0 0 auto;align-items:flex-end}
-.qt-fig{display:block;background-repeat:no-repeat;background-size:100% 100%;animation:qt-up 2.4s ease-in-out infinite}
-.qt-fig + .qt-fig{animation-delay:.3s}
-.qt-up .qt-fig{width:86px;aspect-ratio:428/332;background-size:100% 200%;background-position:center top}
-.qt-lg .qt-fig{width:66px;aspect-ratio:428/352;background-size:100% 188.6%;background-position:center bottom}
-.qt-fb .qt-fig{width:60px;aspect-ratio:428/664}
-@keyframes qt-up{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-@media (prefers-reduced-motion:reduce){.qt-fig{animation:none}}
+/* ¿Qué toca hoy? — cuadrícula con todos los días; el que toca lleva "Toca hoy" */
+.qt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qt-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 10px 11px;color:var(--fg);min-width:0}
+.qt-tile[aria-pressed="true"]{border-color:var(--accent);background:linear-gradient(160deg,#2a1d14,var(--surface))}
+.qt-badge{position:absolute;top:7px;left:7px;z-index:1;font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 7px}
+.qt-art{align-self:stretch;display:flex;justify-content:center;align-items:flex-end;height:70px;margin-bottom:4px}
+.qt-name{font-family:var(--display);font-weight:800;font-size:18px;text-transform:uppercase;line-height:1.05;overflow-wrap:anywhere}
+.qt-last{font-size:12px;color:var(--muted)}
+.qt-pair{display:flex;gap:2px;align-items:flex-end}
+.qt-fig{display:block;background-repeat:no-repeat;background-size:100% 100%}
+.qt-up .qt-fig{width:58px;aspect-ratio:428/332;background-size:100% 200%;background-position:center top}
+.qt-lg .qt-fig{width:50px;aspect-ratio:428/352;background-size:100% 188.6%;background-position:center bottom}
+.qt-fb .qt-fig{width:36px;aspect-ratio:428/664}
 .wk{background:var(--surface);border-radius:18px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px}
 .wk-dots{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .wd{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700}
@@ -1677,14 +1678,14 @@ function renderHome(){
   const lastE = hist.length ? hist.reduce((a,b) => b.ts > a.ts ? b : a) : null;
   const li = lastE ? cl.days.findIndex(d => d.id === lastE.dayId) : -1;
   const ni = (li + 1) % cl.days.length, nd = cl.days[ni];
-  const lastTxt = lastE ? `Último entreno: ${esc(lastE.dayLabel)} · ${esc(shortDate(lastE.ts))}` : "Aún no has guardado ningún entreno";
   const startOf = d => { const x = new Date(d); x.setHours(0,0,0,0); return x.getTime(); };
   const since = lastE ? Math.round((startOf(now) - startOf(lastE.ts)) / 864e5) : null;
   const vibe = since === null ? "Tu primer entreno te está esperando. Cuando quieras, arrancamos."
     : since === 0 ? "Hoy ya entrenaste 💪 El siguiente queda guardado para cuando toque."
     : since <= 2 ? "Te toca este. Hazlo cuando mejor te venga."
     : `Lo tienes guardado desde hace ${since} días. No se pierde nada: lo retomas cuando puedas y seguimos desde aquí.`;
-  const others = cl.days.map((d,i) => ({d,i})).filter(x => x.i !== ni);
+  /* Última vez de cada día, para las tarjetas de "¿Qué toca hoy?" */
+  const lastOf = d => { const e = hist.filter(x => x.dayId === d.id).reduce((a,b) => !a || b.ts > a.ts ? b : a, null); return e ? `Última vez: ${esc(shortDate(e.ts))}` : "Sin registro aún"; };
   const pend = pendingDay(), pts = store.get("cx-logts-" + code);
   const pAgo = !pts ? "" : (d => d === 0 ? " de hoy" : d === 1 ? " de ayer" : ` del ${shortDate(pts)}`)(Math.round((startOf(now) - startOf(pts)) / 864e5));
   const resumeHTML = pend ? `<div class="resume" role="status">
@@ -1718,10 +1719,9 @@ function renderHome(){
     ${resumeHTML}
     <div class="next hero">
       <div class="hero-k">¿Qué toca hoy?</div>
-      <div class="qt-card"><div class="qt-txt"><div class="n-day">${esc(nd.label)}</div><div class="n-meta">${lastTxt}</div></div>${qtFigs(nd.label)}</div>
-      <button class="btn" id="go-train">Empezar entreno</button>
+      <div class="qt-grid">${cl.days.map((d,i) => `<button class="qt-tile" data-i="${i}" aria-pressed="${i === ni}">${i === ni ? `<span class="qt-badge">Toca hoy</span>` : ""}<div class="qt-art">${qtFigs(d.label)}</div><div class="qt-name">${esc(d.label)}</div><div class="qt-last">${lastOf(d)}</div></button>`).join("")}</div>
+      <button class="btn" id="go-train">Empezar ${esc(nd.label)}</button>
       <div class="vibe">${vibe}</div>
-      ${others.length ? `<div class="alt">¿Hoy te viene mejor otro? ${others.map(x => `<button class="alt-b" data-i="${x.i}">${esc(x.d.label)}</button>`).join("")}</div>` : ""}
     </div>
     <div class="blk-title">Tu semana</div>
     ${weekHTML}
@@ -1748,8 +1748,15 @@ function renderHome(){
     document.getElementById("resume-go").onclick = () => { dayIdx = pend.i; view = "train"; render(); window.scrollTo(0,0); };
     document.getElementById("resume-new").onclick = () => confirmRestart(pend);
   }
-  document.getElementById("go-train").onclick = () => { dayIdx = ni; view = "train"; render(); window.scrollTo(0,0); };
-  app.querySelectorAll(".alt-b").forEach(b => b.onclick = () => { dayIdx = +b.dataset.i; view = "train"; render(); window.scrollTo(0,0); });
+  /* Tocar una tarjeta la elige; el botón empieza el día elegido (por defecto, el que toca) */
+  let sel = ni;
+  const go = document.getElementById("go-train");
+  go.onclick = () => { dayIdx = sel; view = "train"; render(); window.scrollTo(0,0); };
+  app.querySelectorAll(".qt-tile").forEach(b => b.onclick = () => {
+    sel = +b.dataset.i;
+    app.querySelectorAll(".qt-tile").forEach(t => t.setAttribute("aria-pressed", String(t === b)));
+    go.textContent = "Empezar " + cl.days[sel].label;
+  });
 }
 
 /* ---------- Historial de creatina (pequeño, plegado) ---------- */
