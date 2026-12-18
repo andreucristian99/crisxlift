@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Crisxlift">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: app de móvil a una columna (máx 480px), cabecera fija de sesión, tarjetas por ejercicio con series apiladas. Look único navy de marca. */
 :root{
@@ -620,6 +620,16 @@ input,textarea{caret-color:var(--accent)}
 .checkin.mini .box{width:30px;height:30px;border-radius:9px;font-size:16px}
 .checkin.mini .ci-t{font-size:15px}
 .checkin.mini .ci-r{font-size:13px;color:var(--muted);font-weight:700}
+/* Saludo v3 (dic 2026): "¡A por todas!" en Bebas Neue, fecha como encabezado y recuadro de inicio sin borde naranja */
+.hello{font-family:"Bebas Neue",var(--display);font-weight:400;font-size:36px;letter-spacing:.02em;line-height:1}
+.hello .hn{color:var(--accent)}
+.hi2{gap:6px}
+.hi2 .today{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.hi2 .today .tg{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.hi2 .today .tg::after{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--accent);margin-left:10px;vertical-align:middle}
+.hi2 .today .td{font-family:"Bebas Neue",var(--display);font-size:19px;letter-spacing:.08em;color:#d6d6da}
+.next.hero{border:1px solid rgba(255,255,255,.10)}
+.next.hero .vibe{border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04)}
 </style>
 
 </head>
@@ -1117,7 +1127,7 @@ function headerHTML(extra){
   const cl = CLIENTS[code];
   return `<header class="top">
     <div class="top-row">
-      <div><div class="hello">Hola, ${esc(cl.name)}</div><div class="week">${esc(sinceTxt(cl))}</div></div>
+      <div><div class="hello">¡A por todas, <span class="hn">${esc(cl.name)}</span>!</div><div class="week">${esc(sinceTxt(cl))}</div></div>
       <button class="out" id="out">Salir</button>
     </div>
     <div class="tabs" role="tablist">
@@ -1735,7 +1745,7 @@ function renderHome(){
   app.innerHTML = headerHTML("") + `
   <section class="home">
     <div class="hi2">
-      <div class="today">${greet} · ${esc(today)}</div>
+      <div class="today"><span class="tg">${greet}</span><span class="td">${esc(today)}</span></div>
       <p class="motto">${esc(mottoOfDay(now))}</p>
     </div>
     ${resumeHTML}
