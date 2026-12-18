@@ -593,7 +593,8 @@ input,textarea{caret-color:var(--accent)}
 .qt-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 10px 11px;color:var(--fg);min-width:0}
 .qt-tile[aria-pressed="true"]{border-color:var(--accent);background:linear-gradient(160deg,#2a1d14,var(--surface))}
 .qt-badge{position:absolute;top:7px;left:7px;z-index:1;font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 7px}
-.qt-art{align-self:stretch;display:flex;justify-content:center;align-items:flex-end;height:70px;margin-bottom:4px}
+.qt-art{align-self:stretch;display:flex;justify-content:center;align-items:flex-end;height:96px;margin-bottom:4px}
+.qt-mus{display:block;height:100%;width:auto;max-width:100%;object-fit:contain}
 .qt-name{font-family:var(--display);font-weight:800;font-size:18px;text-transform:uppercase;line-height:1.05;overflow-wrap:anywhere}
 .qt-last{font-size:12px;color:var(--muted)}
 .qt-pair{display:flex;gap:2px;align-items:flex-end}
@@ -1661,7 +1662,7 @@ function creaStreak(){
 function qtFigs(label){
   const t = String(label || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const k = /leg|pierna|lower|glute|inferior/.test(t) ? "lg" : /full|completo|cuerpo entero/.test(t) ? "fb" : "up";
-  return `<div class="qt-pair qt-${k}" aria-hidden="true"><i class="qt-fig" style="background-image:url(img/qt-front.webp)"></i><i class="qt-fig" style="background-image:url(img/qt-back.webp)"></i></div>`;
+  return `<img class="qt-mus" src="img/qt-${k}.webp" alt="" aria-hidden="true">`;
 }
 function renderHome(){
   const cl = CLIENTS[code], now = new Date(), tk = dayKey(now), took = !!crea[tk];
