@@ -293,8 +293,11 @@ async function load(force){
   if (cached && !force){ data = cached; render(); }
   else { data = null; render(); }
   loading = true; paintUpd();
+  const want = appId;
   try {
-    const r = await api({ action: "panel", key, app: appId });
+    const r = await api({ action: "panel", key, app: want });
+    /* Si mientras cargaba cambiaste de pestaña, esta respuesta es de la otra app: se guarda, pero no se pinta */
+    if (want !== appId || view !== "apps"){ if (r && r.ok) store.set("cp-data-" + r.app, r); return; }
     if (r && r.ok){ setData(r); loading = false; render(); return; }
     if (r && r.error === "clave"){ store.del("cp-key"); key = null; renderLogin("La clave cambió. Ponla de nuevo."); return; }
   } catch(e){}
