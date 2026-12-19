@@ -142,6 +142,7 @@ button{cursor:pointer}
 .paper-foot{color:#4a5280;font-size:11px}
 .share-row{display:flex;flex-direction:column;gap:8px}
 .note{font-size:12px;color:var(--muted)}
+.h-msg{margin:10px 0 12px;background:rgba(255,138,61,.13);border-left:3px solid var(--accent);border-radius:8px;padding:11px 13px;font-size:14px;line-height:1.45;font-weight:600;color:var(--fg)}
 .ghost{background:none;border:1px solid var(--line);border-radius:14px;padding:14px;font-weight:600}
 /* ---------- Foto y vídeo del ejercicio ---------- */
 .media{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
@@ -1985,6 +1986,7 @@ function renderHistory(){
   app.innerHTML = headerHTML("") + `
   <section class="h-sec">
     <h2 class="h-title">Mi progreso</h2>
+    <div class="h-msg">Para mí, tu progreso no son solo kilos y repeticiones: también es cómo ejecutas, cómo conectas con el músculo y cómo te sientes al superarte.</div>
     <p class="sub">Busca o toca un ejercicio para ver cómo ha evolucionado.</p>
     <div class="ex-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="ex-q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Buscar (ej. vuelos laterales)" value="${esc(progQ)}" aria-label="Buscar ejercicio"><button class="x" id="ex-x" aria-label="Borrar búsqueda"${progQ ? "" : " hidden"}>✕</button></div>
     <div class="ex-list">${names.map(n => {
