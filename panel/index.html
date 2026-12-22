@@ -287,7 +287,15 @@ function renderLogin(msg){
 }
 
 /* ---------- Datos ---------- */
-function setData(r){ data = r; store.set("cp-data-" + r.app, r); }
+/* El curl en máquina cambió de nombre (22/12/2026): los entrenos viejos se leen con el nombre nuevo para no cortar el progreso */
+function curlNames(r){
+  if (r.app !== "CristianEntrenador") return;
+  const old = ["Curl de bíceps en máquina", "Curl de bíceps Scott en máquina"], fin = Date.UTC(2026, 11, 23);
+  (r.sessions || []).forEach(s => [...(s.exercises || []), ...(s.fb || [])].forEach(x => {
+    if (old.includes(x.name) || (x.name === "Curl de bíceps en banco Scott" && s.ts < fin)) x.name = "Curl de bíceps en máquina (zona de circuitos)";
+  }));
+}
+function setData(r){ curlNames(r); data = r; store.set("cp-data-" + r.app, r); }
 async function load(force){
   const cached = store.get("cp-data-" + appId);
   if (cached && !force){ data = cached; render(); }
@@ -297,7 +305,7 @@ async function load(force){
   try {
     const r = await api({ action: "panel", key, app: want });
     /* Si mientras cargaba cambiaste de pestaña, esta respuesta es de la otra app: se guarda, pero no se pinta */
-    if (want !== appId || view !== "apps"){ if (r && r.ok) store.set("cp-data-" + r.app, r); return; }
+    if (want !== appId || view !== "apps"){ if (r && r.ok){ curlNames(r); store.set("cp-data-" + r.app, r); } return; }
     if (r && r.ok){ setData(r); loading = false; render(); return; }
     if (r && r.error === "clave"){ store.del("cp-key"); key = null; renderLogin("La clave cambió. Ponla de nuevo."); return; }
   } catch(e){}
