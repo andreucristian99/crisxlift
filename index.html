@@ -394,11 +394,15 @@ button{cursor:pointer}
 .rec.topbo{background:rgba(255,138,61,.16);color:var(--accent)}
 .rec-cam{font-size:16px;line-height:1}
 .undo{background:none;border:0;padding:6px;font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
-.sides{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border-radius:10px;padding:3px}
-.side{background:none;border:0;border-radius:8px;padding:7px 4px;font-size:13px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}
-.side small{font-size:11px;font-weight:600;min-height:13px;font-variant-numeric:tabular-nums}
-.side[aria-pressed="true"]{background:var(--surface-2);color:var(--fg)}
-.side[aria-pressed="true"] small{color:var(--accent)}
+.arm{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.arm-n{font-size:20px;font-weight:800;line-height:1.2;color:var(--fg)}
+.arm-l{font-size:13px;color:var(--muted);margin-top:3px}.arm-l b{color:var(--fg)}
+.arm.ok{border-color:rgba(74,222,128,.45);background:rgba(74,222,128,.07)}
+.arm.ok .arm-n{color:var(--ok)}.arm.ok .arm-n::before{content:"✓ "}
+.nums.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px}
+.arm .check{background:var(--bg);border-color:var(--line);color:var(--muted)}
+.arm.ok .check{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.arm.ok .field input{color:var(--ok)}
 .sheet-in>*{flex-shrink:0}
 .fb{background:var(--bg);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .fb-h{font-family:var(--display);font-weight:800;font-size:20px;text-transform:uppercase;line-height:1.1}
@@ -1110,7 +1114,7 @@ function lastFor(dayId, ei, type, ord){
     if (!x) continue;
     const s = x.sets.filter(y => y.type === type)[ord];
     const ro = repsOnly(x);
-    if (s && s.done && (((s.kg !== "" || ro) && s.reps !== "") || (hasVal(s.kgL) && hasVal(s.repsL)))) return { ts: e.ts, kg: s.kg, reps: s.reps, kgL: s.kgL, repsL: s.repsL, rir: s.rir, rpe: s.rpe };
+    if (s && s.done && (((s.kg !== "" || ro) && s.reps !== "") || (hasVal(s.kgL) && hasVal(s.repsL)))) return { ts: e.ts, kg: s.kg, reps: s.reps, kgL: s.kgL, repsL: s.repsL, rir: s.rir, rpe: s.rpe, rpeL: s.rpeL };
   }
   return null;
 }
@@ -1195,7 +1199,7 @@ function renderSession(){
   const fb = document.getElementById("finish");
   fb.onclick = () => {
     const all = daySets(), done = all.filter(x => x.v.done).length, left = all.length - done;
-    if (!done){ toast("Marca al menos una serie con ✓ para terminar"); return; }
+    if (!all.some(x => x.v.done || x.v.dR || x.v.dL)){ toast("Marca al menos una serie con ✓ para terminar"); return; }
     confirmFinish(left);
   };
   updateBar();
@@ -1561,22 +1565,26 @@ function setRow(day, ex, ei, o, canDel){
   </div>`;
 }
 
-/* Unilaterales: selector Brazo derecho / Brazo izquierdo, cada lado con su kg y reps */
+/* Unilaterales: los dos lados a la vista (Brazo por defecto, o ex.limb p. ej. "Pierna"), cada uno con su kg, reps, RPE y su ✓.
+   La serie queda hecha cuando están los dos ✓ (v.dR y v.dL; un registro anterior solo tiene v.done, que vale para ambos) */
+const sideDone = (v, sd) => v["d" + sd] != null ? !!v["d" + sd] : !!v.done;
+function lastSide(l, sd){
+  if (l && sd === "L") l = hasVal(l.kgL) && hasVal(l.repsL) ? { ...l, kg: l.kgL, reps: l.repsL, rpe: l.rpeL } : (l.kgL === undefined && l.repsL === undefined && hasVal(l.reps) ? l : null);
+  else if (l && !hasVal(l.reps)) l = null;
+  return l ? `Última vez · ${esc(shortDate(l.ts))}: <b>${hasVal(l.kg) ? `${esc(fmt(l.kg))} kg × ${esc(l.reps)}` : `${esc(l.reps)} reps`}</b>${hasVal(l.rpe) ? ` · RPE ${esc(l.rpe)}` : ""}` : "Última vez: sin registro aún";
+}
 function sidesHTML(day, ei, o, k, v){
-  const cur = v.side === "L" ? "L" : "R", l = lastFor(day.id, ei, o.s.type, o.ord);
-  const mini = (kg, r) => hasVal(kg) || hasVal(r) ? `${hasVal(kg) ? fmt(+kg) : "—"}×${hasVal(r) ? r : "—"}` : "";
-  const blk = (sd, kf, rf) => `<div class="nums" data-side="${sd}"${cur === sd ? "" : " hidden"}>
-      <label class="field"><span>${kgLab(exAt(day, day.exercises[ei], ei))}</span><input id="${k}-${kf}" inputmode="decimal" value="${esc(v[kf]??"")}" placeholder="—"></label>
-      <label class="field"><span>Reps</span><input id="${k}-${rf}" inputmode="numeric" value="${esc(v[rf]??"")}" placeholder="—"></label>
-      ${lastHTML(l, sd)}
-      <button class="check" aria-label="Marcar serie como hecha" aria-pressed="${!!v.done}">✓</button>
-    </div>`;
-  const limb = (exs(day)[ei] && exs(day)[ei].limb) || "Brazo", g = limb === "Pierna" ? "a" : "o";
-  return `<div class="sides" role="group" aria-label="${limb}">
-      <button class="side" data-s="R" aria-pressed="${cur === "R"}">${limb} derech${g}<small>${mini(v.kg, v.reps)}</small></button>
-      <button class="side" data-s="L" aria-pressed="${cur === "L"}">${limb} izquierd${g}<small>${mini(v.kgL, v.repsL)}</small></button>
-    </div>${blk("R","kg","reps")}${blk("L","kgL","repsL")}${o.s.type === "aprox" ? "" : [["R","rpe",`derech${g}`],["L","rpeL",`izquierd${g}`]].map(([sd, f, w]) => `<div class="scale" data-rs="${sd}"${cur === sd ? "" : " hidden"}><span class="lab">RPE · ${limb.toLowerCase()} ${w}</span><div class="chips c10" data-f="${f}">${
-      Array.from({length:10},(_,i)=>`<button class="chip" data-v="${i+1}" aria-pressed="${v[f]==i+1}">${i+1}</button>`).join("")}</div></div>`).join("")}`;
+  const limb = (exs(day)[ei] && exs(day)[ei].limb) || "Brazo", g = limb === "Pierna" ? "a" : "o", l = lastFor(day.id, ei, o.s.type, o.ord);
+  return [["R","kg","reps","rpe",`derech${g}`],["L","kgL","repsL","rpeL",`izquierd${g}`]].map(([sd, kf, rf, pf, w]) => `<div class="arm${sideDone(v, sd) ? " ok" : ""}" data-side="${sd}" role="group" aria-label="${limb} ${w}">
+      <div class="arm-h"><div class="arm-n">${limb} ${w}</div><div class="arm-l num">${lastSide(l, sd)}</div></div>
+      <div class="nums two">
+        <label class="field"><span>${kgLab(exAt(day, day.exercises[ei], ei))}</span><input id="${k}-${kf}" inputmode="decimal" value="${esc(v[kf]??"")}" placeholder="—"></label>
+        <label class="field"><span>Reps</span><input id="${k}-${rf}" inputmode="numeric" value="${esc(v[rf]??"")}" placeholder="—"></label>
+        <button class="check" data-side="${sd}" aria-label="Marcar ${limb.toLowerCase()} ${w} como hech${g}" aria-pressed="${sideDone(v, sd)}">✓</button>
+      </div>${o.s.type === "aprox" ? "" : `
+      <div class="scale"><span class="lab">RPE</span><div class="chips c10" data-f="${pf}">${
+        Array.from({length:10},(_,i)=>`<button class="chip" data-v="${i+1}" aria-pressed="${v[pf]==i+1}">${i+1}</button>`).join("")}</div></div>`}
+    </div>`).join("");
 }
 /* Celebración al marcar una serie y ejercicio que se pliega cuando están hechas todas sus series */
 const effSets = art => [...art.querySelectorAll(".set")].filter(s => !s.querySelector(".tag.aprox"));
@@ -1626,16 +1634,7 @@ function wireSet(el){
   const get = () => (log[k] = log[k] || {});
   ["kg","reps","kgL","repsL"].forEach(f => {
     const inp = document.getElementById(`${k}-${f}`); if (!inp) return;
-    inp.addEventListener("input", e => { get()[f] = e.target.value.replace(",", "."); save();
-      const sd = f.endsWith("L") ? "L" : "R", b = el.querySelector(`.side[data-s="${sd}"] small`), v = get();
-      if (b){ const kg = v[sd === "L" ? "kgL" : "kg"], r = v[sd === "L" ? "repsL" : "reps"];
-        b.textContent = hasVal(kg) || hasVal(r) ? `${hasVal(kg) ? fmt(+kg) : "—"}×${hasVal(r) ? r : "—"}` : ""; } });
-  });
-  el.querySelectorAll(".side").forEach(b => b.onclick = () => {
-    get().side = b.dataset.s; save();
-    el.querySelectorAll(".side").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-    el.querySelectorAll(".nums[data-side]").forEach(n => n.hidden = n.dataset.side !== b.dataset.s);
-    el.querySelectorAll(".scale[data-rs]").forEach(n => n.hidden = n.dataset.rs !== b.dataset.s);
+    inp.addEventListener("input", e => { get()[f] = e.target.value.replace(",", "."); save(); });
   });
   el.querySelectorAll(".chips").forEach(group => {
     group.addEventListener("click", e => {
@@ -1648,8 +1647,19 @@ function wireSet(el){
     });
   });
   el.querySelectorAll(".check").forEach(c => c.onclick = () => {
-    const v = get(); v.done = !v.done; if (v.done) markStart(CLIENTS[code].days[dayIdx]);
+    const v = get(), sd = c.dataset.side, was = !!v.done;
+    if (sd){
+      /* Unilateral: cada lado su ✓; la serie está hecha con los dos */
+      const on = { R: sideDone(v, "R"), L: sideDone(v, "L") }; on[sd] = !on[sd];
+      v.dR = on.R; v.dL = on.L; v.done = on.R && on.L;
+      c.closest(".arm").classList.toggle("ok", on[sd]); c.setAttribute("aria-pressed", String(on[sd]));
+      if (on[sd]) markStart(CLIENTS[code].days[dayIdx]);
+      if (v.done === was){ if (on[sd]) try { navigator.vibrate && navigator.vibrate(18); } catch(e){} save(); return; }
+      el.classList.toggle("done", v.done);
+    } else {
+    v.done = !v.done; if (v.done) markStart(CLIENTS[code].days[dayIdx]);
     el.classList.toggle("done", v.done); el.querySelectorAll(".check").forEach(x => x.setAttribute("aria-pressed", String(v.done)));
+    }
     celebrate(el, c, v.done);
     save(); updateBar(); topHint(el, k, v.done);
   });
@@ -2304,7 +2314,7 @@ function wireSave(sh, getRep, base, note){
 }
 function showSummary(){
   const cl = CLIENTS[code], day = cl.days[dayIdx];
-  const all = daySets(), done = all.filter(x => x.v.done);
+  const all = daySets(), done = all.filter(x => x.v.done || x.v.dR || x.v.dL);
   const work = done.filter(x => x.s.type !== "aprox");
   const vol = work.reduce((a,x) => a + setVol(x.v), 0);
   const fmt = n => n.toLocaleString("es-ES", {maximumFractionDigits:1});
@@ -2325,7 +2335,7 @@ function showSummary(){
   const E = { id: entryId, ts: Date.now(), dayId: day.id, dayLabel: day.label, block: sinceTxt(cl) || undefined, fb: FB,
     exercises: exs(day).map((ex,ei) => ({ name: ex.name, note: noteOf(day, ei) || undefined, setupHTML: setupPdf(day, ex, ei) || undefined, sets: setsOf(day,ex,ei).map(o => {
       const s = o.s, v = log[o.k] || {};
-      return { extra: o.extra || undefined, type: s.type, target: s.target || undefined, kg: v.kg ?? "", reps: v.reps ?? "", ...(ex.uni ? { kgL: v.kgL ?? "", repsL: v.repsL ?? "", rpeL: v.rpeL ?? null } : {}), rpe: v.rpe ?? null, rir: v.rir ?? null, tRir: tRir(ex, s), done: !!v.done };
+      return { extra: o.extra || undefined, type: s.type, target: s.target || undefined, kg: v.kg ?? "", reps: v.reps ?? "", ...(ex.uni ? { kgL: v.kgL ?? "", repsL: v.repsL ?? "", rpeL: v.rpeL ?? null } : {}), rpe: v.rpe ?? null, rir: v.rir ?? null, tRir: tRir(ex, s), done: !!(v.done || v.dR || v.dL) };
     })})), warm: !!log[day.id + "-warm"], cool: !!log[day.id + "-cool"],
     feel: log[day.id + "-feel"] || undefined, dur: (() => { const t = log[day.id + "-t0"], m = t ? Math.round((Date.now() - t) / 60000) : 0; return m >= 5 && m <= 240 ? m : undefined; })()
   };
@@ -2364,7 +2374,7 @@ function showSummary(){
         const has = [v.kg, v.reps, v.kgL, v.repsL].some(hasVal);
         if (!has && !hasRpe(v)){ L.push(`- ${TYPE_LABEL[st.type]}${o.extra ? " extra" : ""}: sin registrar`); return; }
         const kgr = has ? kgx(v, ex.uni) : "sin kg/reps";
-        L.push(`- ${TYPE_LABEL[st.type]}${o.extra ? " extra" : ""}: ${kgr}${hasRpe(v) ? ` · RPE ${rpeTxt(v)}` : ""}${tr != null ? ` (obj. RIR ${tr}${rd ? ` → ${rd.txt}` : ""})` : ""}${v.done ? "" : " · no marcada"}`);
+        L.push(`- ${TYPE_LABEL[st.type]}${o.extra ? " extra" : ""}: ${kgr}${hasRpe(v) ? ` · RPE ${rpeTxt(v)}` : ""}${tr != null ? ` (obj. RIR ${tr}${rd ? ` → ${rd.txt}` : ""})` : ""}${v.done || v.dR || v.dL ? "" : " · no marcada"}`);
       });
       if (noteOf(day, ei)) L.push(`📝 Nota: ${noteOf(day, ei)}`);
     });
