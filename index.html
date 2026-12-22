@@ -1115,11 +1115,12 @@ function lastFor(dayId, ei, type, ord){
   return null;
 }
 const shortDate = ts => new Date(ts).toLocaleDateString("es-ES", {day:"numeric", month:"short"}).replace(".", "");
-function lastHTML(l, side){
+/* ro = ejercicio que solo lleva reps (abdominales a peso corporal): ahí no se enseñan kilos; en el resto, 0 kg también se ve */
+function lastHTML(l, side, ro){
   if (l && side === "L") l = hasVal(l.kgL) && hasVal(l.repsL) ? { ...l, kg: l.kgL, reps: l.repsL } : null;
   else if (l && !hasVal(l.reps)) l = null;
   if (!l) return `<div class="last"><span class="last-lab">Última vez</span><span class="last-v">Sin registro aún</span></div>`;
-  return `<div class="last"><span class="last-lab">Última vez · <span style="white-space:nowrap">${esc(shortDate(l.ts))}</span></span><span class="last-v num">${hasVal(l.kg) && +l.kg ? `${esc(fmt(l.kg))} kg × ${esc(l.reps)}` : `${esc(l.reps)} reps`}</span>${l.rpe != null ? `<span class="last-x num">RPE ${esc(l.rpe)}</span>` : l.rir != null ? `<span class="last-x num">@ RIR ${esc(l.rir)}</span>` : ""}</div>`;
+  return `<div class="last"><span class="last-lab">Última vez · <span style="white-space:nowrap">${esc(shortDate(l.ts))}</span></span><span class="last-v num">${hasVal(l.kg) && !ro ? `${esc(fmt(l.kg))} kg × ${esc(l.reps)}` : `${esc(l.reps)} reps`}</span>${l.rpe != null ? `<span class="last-x num">RPE ${esc(l.rpe)}</span>` : l.rir != null ? `<span class="last-x num">@ RIR ${esc(l.rir)}</span>` : ""}</div>`;
 }
 
 /* ---------- Pantalla de sesión ---------- */
@@ -1552,7 +1553,7 @@ function setRow(day, ex, ei, o, canDel){
     ${ex.uni ? sidesHTML(day, ei, o, k, v) : `<div class="nums${repsOnly(ex) ? " ro" : ""}">
       ${repsOnly(ex) ? "" : `<label class="field"><span>${kgLab(ex)}</span><input id="${k}-kg" inputmode="decimal" value="${esc(v.kg??"")}" placeholder="—"></label>`}
       <label class="field"><span>Reps</span><input id="${k}-reps" inputmode="numeric" value="${esc(v.reps??"")}" placeholder="—"></label>
-      ${lastHTML(lastFor(day.id, ei, s.type, o.ord))}
+      ${lastHTML(lastFor(day.id, ei, s.type, o.ord), "", repsOnly(ex))}
       <button class="check" aria-label="Marcar serie como hecha" aria-pressed="${!!v.done}">✓</button>
     </div>`}
     ${s.type === "aprox" || ex.uni ? "" : `<div class="scale"><span class="lab">RPE</span><div class="chips c10" data-f="rpe">${
