@@ -568,6 +568,8 @@ input,textarea{caret-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.set.done .check{animation:none}}
 /* Celebración al marcar una serie: onda naranja desde el ✓; al cerrar el ejercicio, la tarjeta brilla */
 .check{position:relative}
+/* Dos toques seguidos no hacen zoom */
+button,.field{touch-action:manipulation}
 .check.burst::after{content:"";position:absolute;inset:-3px;border-radius:13px;border:2.5px solid var(--accent);pointer-events:none;animation:burst .65s ease-out forwards}
 .check.burst::before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--accent);pointer-events:none;
   box-shadow:0 -30px 0 var(--accent),21px -21px 0 var(--ok),30px 0 0 var(--accent),21px 21px 0 var(--ok),0 30px 0 var(--accent),-21px 21px 0 var(--ok),-30px 0 0 var(--accent),-21px -21px 0 var(--ok);animation:spark .65s ease-out forwards}
@@ -1616,19 +1618,28 @@ document.addEventListener("click", e => {
   if (nx){ const d = nx.getBoundingClientRect().top - y0; if (Math.abs(d) > 1) window.scrollBy(0, d); }
   else if (art.getBoundingClientRect().top < 70) window.scrollBy(0, art.getBoundingClientRect().top - 80);
 }, true);
-/* Al marcar una serie la pantalla no se mueve sola. Si el teclado de kg/reps estaba abierto, al cerrarse
-   el móvil recolocaba la página hacia arriba: durante un momento se mantiene donde estaba
-   (si el cliente toca la pantalla para deslizar, manda él). */
-let holdY = null, holdT = 0;
-document.addEventListener("pointerdown", e => {
-  if (!e.target.closest(".check")) return;
-  holdY = window.scrollY; holdT = Date.now() + 900;
-  const a = document.activeElement; if (a && a.matches("input,textarea")) a.blur();
+/* Al marcar una serie la pantalla no se mueve sola. Solo si el teclado estaba abierto: al cerrarse, el móvil
+   recolocaba la página hacia arriba, así que se vuelve a lo que el cliente estaba viendo.
+   Va en el toque completo (no al apoyar el dedo) para que deslizar empezando sobre el ✓ no trabe la pantalla.
+   En iPhone, con el teclado abierto, lo que se ve es pageTop y no scrollY. En cuanto toca otra vez, manda él. */
+let holdY = null, holdN = 0;
+const vv = window.visualViewport;
+const holdScroll = () => { if (holdY !== null && !(vv && vv.offsetTop > 1) && Math.abs(window.scrollY - holdY) > 2) window.scrollTo(0, holdY); };
+document.addEventListener("click", e => {
+  if (!e.target.closest(".check,.add-aprox,.del-x,.opt-b")) return;
+  const a = document.activeElement, typing = kbOpen || (a && a.matches("input,textarea"));
+  if (!typing) return;
+  holdY = vv ? vv.pageTop : window.scrollY;
+  if (a && a.matches("input,textarea")) a.blur();
+  const n = ++holdN;
+  setTimeout(() => { if (n === holdN){ holdScroll(); holdY = null; } }, 700);
 }, true);
-const holdScroll = () => { if (holdY !== null && Date.now() < holdT && Math.abs(window.scrollY - holdY) > 2) window.scrollTo(0, holdY); };
+/* Android quita el foco del campo justo antes del toque: se recuerda si se estaba escribiendo al apoyar el dedo */
+let kbOpen = false;
+document.addEventListener("pointerdown", () => { const a = document.activeElement; kbOpen = !!(a && a.matches("input,textarea")); }, true);
 window.addEventListener("scroll", holdScroll, { passive: true });
-if (window.visualViewport){ visualViewport.addEventListener("resize", holdScroll); visualViewport.addEventListener("scroll", holdScroll); }
-["touchstart", "wheel"].forEach(ev => window.addEventListener(ev, e => { if (!(e.target.closest && e.target.closest(".check"))) holdY = null; }, { passive: true, capture: true }));
+if (vv){ vv.addEventListener("resize", holdScroll); vv.addEventListener("scroll", holdScroll); }
+["touchstart", "wheel"].forEach(ev => window.addEventListener(ev, () => { holdY = null; }, { passive: true, capture: true }));
 function wireSet(el){
   const k = el.dataset.k;
   const get = () => (log[k] = log[k] || {});
