@@ -550,6 +550,12 @@ input,textarea{caret-color:var(--accent)}
 .setup-add,.add-aprox,.note-b{border:1px solid transparent;background:rgba(255,255,255,.06);color:#b9c0e0;display:inline-flex;align-items:center;gap:6px}
 .setup-add:active,.add-aprox:active,.note-b:active{background:rgba(255,255,255,.12)}
 .note-b svg{width:14px;height:14px;flex:0 0 auto}
+/* Historial de notas del atleta, al lado de "Añadir nota" */
+.note-row{display:flex;flex-wrap:wrap;gap:8px}
+.note-h[aria-expanded="true"]{color:var(--accent)}
+.note-list{display:flex;flex-direction:column;gap:10px;max-height:260px;overflow-y:auto;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04)}
+.note-list p{margin:0;font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.note-list small{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
 .last{border:1px solid transparent;background:rgba(10,10,11,.75)}
 .warm,.day-memo{border-style:solid}
 /* Mensaje de ánimo: caja entera tintada */
@@ -1179,6 +1185,8 @@ function renderSession(){
   app.querySelectorAll(".ex-note").forEach(w => {
     const k = noteKey(day, +w.dataset.ei), b = w.querySelector(".note-b"), box = w.querySelector("div"), ta = w.querySelector("textarea");
     b.onclick = () => { b.hidden = true; box.hidden = false; ta.focus(); };
+    const hb = w.querySelector(".note-h"), hl = w.querySelector(".note-list");
+    if (hb) hb.onclick = () => { hl.hidden = !hl.hidden; hb.setAttribute("aria-expanded", String(!hl.hidden)); };
     ta.addEventListener("input", () => { if (ta.value.trim()) log[k] = ta.value; else delete log[k]; save(); });
     ta.addEventListener("blur", () => { if (!ta.value.trim()){ box.hidden = true; b.hidden = false; } });
   });
@@ -1540,12 +1548,19 @@ function exCard(day, ex, ei){
 /* Nota del cliente por ejercicio: se abre con un toque y se guarda sola */
 const noteKey = (day, ei) => `${day.id}-${ei}-note`;
 const noteOf = (day, ei) => { const n = log[noteKey(day, ei)]; return typeof n === "string" ? n.trim() : ""; };
+/* Notas anteriores de este ejercicio (cualquier opción A/B/C y cualquier día), de la más nueva a la más vieja */
+function oldNotes(day, ei){
+  const x = day.exercises[ei], names = [x, x.alt, x.alt2].filter(Boolean).map(o => o.name);
+  return [...hist].sort((a,b) => b.ts - a.ts).flatMap(e => e.exercises.filter(o => o.note && names.includes(o.name))
+    .map(o => ({ ts: e.ts, day: e.dayLabel, name: names.length > 1 ? o.name : "", note: o.note })));
+}
 function noteHTML(day, ei){
-  const v = log[noteKey(day, ei)] || "", id = `note-${day.id}-${ei}`;
+  const v = log[noteKey(day, ei)] || "", id = `note-${day.id}-${ei}`, old = oldNotes(day, ei);
   return `<div class="ex-note" data-ei="${ei}">
-    <button class="note-b"${v ? " hidden" : ""} aria-controls="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Añadir nota</button>
+    <span class="note-row"><button class="note-b"${v ? " hidden" : ""} aria-controls="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Añadir nota</button>${old.length ? `<button class="note-b note-h" aria-expanded="false" aria-controls="${id}-h">Historial de notas (${old.length})</button>` : ""}</span>
     <div${v ? "" : " hidden"}><label for="${id}">Nota para Cris</label>
     <textarea id="${id}" maxlength="400" placeholder="Ej: me molestó un poco el hombro, la máquina estaba ocupada…">${esc(v)}</textarea></div>
+    ${old.length ? `<div class="note-list" id="${id}-h" hidden>${old.map(n => `<p><small>${esc([shortDate(n.ts), n.day, n.name].filter(Boolean).join(" · "))}</small>${esc(n.note)}</p>`).join("")}</div>` : ""}
   </div>`;
 }
 
